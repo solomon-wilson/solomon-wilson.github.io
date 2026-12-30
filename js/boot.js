@@ -36,6 +36,7 @@ async function open() {
     desk ??= await (await import('./desk/main.js')).createDesk(document.querySelector('#stage'));
     if (!root.classList.contains('desk')) return;
     window.portfolioDesk = desk;
+    document.querySelector('#stage').addEventListener('failed', () => { desk.stop(); simple(); }, { once: true });
     desk.start();
     root.classList.add('ready');
   } catch (err) {

@@ -29,20 +29,26 @@ export function groundShadow(w, d) {
 }
 
 // `back` is how far behind the desk the window wall stands.
-export function room(win, back) {
+export function room(win, back, { wood, plaster }) {
   const g = new Group(), desk = new Group(); g.add(desk);
   const wall = new Shape([[-34, -12], [34, -12], [34, 22], [-34, 22]].map((p) => new Vector2(...p)));
   wall.holes.push(new Shape([[win.l, win.b], [win.l, win.t], [win.r, win.t], [win.r, win.b]].map((p) => new Vector2(...p))));
-  const wallMap = tex.texture(tex.plaster('#b59a7a'), { repeat: [0.12, 0.12] });
-  g.add(mesh(new ExtrudeGeometry(wall, { depth: 0.7, bevelEnabled: false }), mat(0xffffff, 0.95, { map: wallMap }), 0, 0, -4.7, false));
+  const wallLook = mat(0xa39684, 0.9);
+  wallLook.onBeforeCompile = (s) => {
+    s.uniforms.plaster = { value: plaster };
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWall;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWall; uniform sampler2D plaster;').replace('#include <color_fragment>', 'vec3 near_ = texture2D(plaster, vWall.xy * .13).rgb, wide_ = texture2D(plaster, vWall.yx * .031).rgb; diffuseColor.rgb *= (.55 + .5 * wide_.b) * (.86 + .16 * near_.b);')
+      .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + vec3((near_.xy - .5) * .85 + (wide_.xy - .5) * .3, 0.));');
+  };
+  g.add(mesh(new ExtrudeGeometry(wall, { depth: 0.7, bevelEnabled: false }), wallLook, 0, 0, -4.7, false));
 
-  const deskMap = tex.texture(tex.wood('#8c5e3a', '#3d2110', 3, 3));
-  desk.add(mesh(box(22, 0.42, 6.4, 0.08), mat(0xffffff, 0.48, { map: deskMap }), 0, -0.21, 0.9)); desk.position.z = -back;
+  const varnish = (color, extra) => new MeshPhysicalMaterial({ color, map: wood, roughness: 0.55, clearcoat: 0.55, clearcoatRoughness: 0.24, ...extra });
+  desk.add(mesh(box(22, 0.42, 6.4, 0.08), varnish(0xbfb27c, { clearcoat: 0.35 }), 0, -0.21, 0.9)); desk.position.z = -back;
   const dark = mat(0x3b1f12, 0.7);
   desk.add(mesh(box(21, 9, 0.3), dark, 0, -4.9, 3.4));
 
   // Window frame
-  const frame = mat(0xffffff, 0.6, { map: tex.texture(tex.wood('#a9683a', '#4a2412', 8, 1)) });
+  const frame = varnish(0xb8a89c);
   const w = win.r - win.l, h = win.t - win.b, cx = (win.l + win.r) / 2, cy = (win.b + win.t) / 2;
   const bar = (bw, bh, x, y, z = -4.2, d = 0.35) => g.add(mesh(box(bw, bh, d, 0.04), frame, x, y, z));
   bar(w + 0.6, 0.34, cx, win.t + 0.05); bar(0.34, h, win.l, cy); bar(0.34, h, win.r, cy);
@@ -97,7 +103,7 @@ export function mug() {
   const g = new Group(), clay = mat(0xe8e0d0, 0.35);
   g.add(lathe([[0, 0], [0.5, 0], [0.56, 0.06], [0.56, 1.12], [0.52, 1.15], [0.48, 1.1], [0.48, 0.2], [0, 0.16]], clay), groundShadow(1.9, 1.9));
   for (const [y, c] of [[0.42, 0x1eb53a], [0.56, 0xffffff], [0.7, 0x0072c6]]) g.add(mesh(new CylinderGeometry(0.565, 0.565, 0.14, 40, 1, true), mat(c, 0.4), 0, y, 0, false));
-  const coffee = mesh(new CircleGeometry(0.48, 32), mat(0x1c0d06, 0.12), 0, 0.98, 0, false); coffee.rotation.x = -Math.PI / 2; g.add(coffee);
+  const coffee = mesh(new CircleGeometry(0.48, 32), mat(0x2a1206, 0.55), 0, 0.98, 0, false); coffee.rotation.x = -Math.PI / 2; g.add(coffee);
   const handle = mesh(new TorusGeometry(0.3, 0.075, 12, 24, Math.PI), clay, 0.55, 0.58, 0); handle.rotation.z = -Math.PI / 2; g.add(handle);
   const steam = new Mesh(new PlaneGeometry(1.1, 2.4), new ShaderMaterial({
     transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending, uniforms: { time: { value: 0 } },
@@ -154,9 +160,9 @@ export function books() {
 }
 
 // `plain` leaves out the soft shadow, which only suits a desk.
-export function toyBus(plain) {
+export function toyBus() {
   const g = new Group(), white = mat(0xf0ece2, 0.35), blue = mat(0x1f5fa8, 0.35), glass = mat(0x18222c, 0.15), black = mat(0x141414, 0.8);
-  g.add(mesh(box(2.1, 0.44, 0.74, 0.08), blue, 0, 0.42, 0), mesh(box(2.06, 0.5, 0.7, 0.1), white, 0, 0.83, 0)); if (!plain) g.add(groundShadow(2.8, 1.5));
+  g.add(mesh(box(2.1, 0.44, 0.74, 0.08), blue, 0, 0.42, 0), mesh(box(2.06, 0.5, 0.7, 0.1), white, 0, 0.83, 0)); g.add(groundShadow(2.8, 1.5));
   for (const z of [-0.352, 0.352]) for (let i = 0; i < 5; i++) g.add(mesh(box(0.31, 0.26, 0.02, 0.005), glass, -0.74 + i * 0.37, 0.86, z, false));
   g.add(mesh(box(0.02, 0.3, 0.56, 0.005), glass, 1.03, 0.84, 0, false));
   for (const x of [-0.62, 0.66]) for (const z of [-0.33, 0.33]) { const w = mesh(new CylinderGeometry(0.19, 0.19, 0.14, 24), black, x, 0.19, z); w.rotation.x = Math.PI / 2; g.add(w); }
