@@ -43,6 +43,13 @@ function drawCard(g, item, t) {
   if (item.stack) { g.fillStyle = AMBER; g.font = '500 44px Barlow'; g.fillText(item.stack, M, Math.min(y + 14, CH - 74), CW - M * 2); }
 }
 
+// Printed surfaces keep their exact colours: this undoes the darkening that the final picture gives to deep colours.
+function printed(map) {
+  const m = new MeshBasicMaterial({ map });
+  m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'float low_ = min(outgoingLight.r, min(outgoingLight.g, outgoingLight.b)); outgoingLight += (low_ < .04 ? .4 * sqrt(low_) : low_ + .04) - low_;\n#include <opaque_fragment>'); };
+  m.customProgramCacheKey = () => 'printed'; return m;
+}
+
 // What each section holds, one entry per card.
 export function listsOf(content) {
   return {
@@ -75,8 +82,8 @@ export async function createInside(lists, { name, small, pmrem }) {
   // ---- The cards, on steel boards beside the road ----
   const spots = {}, cards = [], boards = [], plate = new PlaneGeometry(CARD.w, CARD.h), restMap = texture(canvas(64, 62, (g) => { g.fillStyle = INK; g.fillRect(0, 0, 64, 62); }));
   function card(section, i, at, normal) {
-    const list = lists[section], m = new Mesh(plate, new MeshBasicMaterial({ map: restMap, toneMapped: false })), n = normal.clone().normalize();
-    m.position.copy(at).addScaledVector(n, 0.035); m.lookAt(m.position.clone().add(n)); scene.add(m); boards.push({ x: at.x, y: at.y - HIGH, z: at.z, turn: Math.atan2(n.x, n.z) });
+    const list = lists[section], m = new Mesh(plate, printed(restMap)), n = normal.clone().normalize();
+    m.position.copy(at).addScaledVector(n, 0.055); m.lookAt(m.position.clone().add(n)); scene.add(m); boards.push({ x: at.x, y: at.y - HIGH, z: at.z, turn: Math.atan2(n.x, n.z) });
     const c = { section, i, mesh: m, item: { ...list[i], count: list.length > 1 ? `${i + 1} of ${list.length}` : '' }, used: 0 }; cards.push(c); (spots[section] ??= [])[i] = { at, normal: n, card: c };
   }
   const poleLook = new MeshStandardMaterial({ color: 0x8b8e92, roughness: 0.4, metalness: 0.8 }), years = new Group(); scene.add(years);
@@ -85,13 +92,13 @@ export async function createInside(lists, { name, small, pmrem }) {
     card('experience', i, mid.clone().addScaledVector(right, k * OUT).setY(HIGH), back.clone().addScaledVector(right, -k * 0.26));
     const year = s.time.match(/\d{4}/)?.[0]; if (!year) return;
     // A bus stop sign with the year.
-    const at = mid.clone().addScaledVector(right, k * 3.0).addScaledVector(back, 0.35), post = new Mesh(new CylinderGeometry(0.036, 0.036, 3.1, 12), poleLook); post.position.copy(at).setY(1.5); post.castShadow = true;
-    const face = new Mesh(new CircleGeometry(0.44, 48), new MeshBasicMaterial({ toneMapped: false, map: texture(canvas(256, 256, (g) => { g.fillStyle = AMBER; g.fillRect(0, 0, 256, 256); g.strokeStyle = INK; g.lineWidth = 13; g.beginPath(); g.arc(128, 128, 113, 0, 7); g.stroke(); g.fillStyle = INK; g.textAlign = 'center'; g.font = '700 102px Barlow'; g.fillText(year, 128, 163); })) }));
+    const at = mid.clone().addScaledVector(right, k * 2.9).addScaledVector(back, 0.35), post = new Mesh(new CylinderGeometry(0.036, 0.036, 3.1, 12), poleLook); post.position.copy(at).setY(1.5); post.castShadow = true;
+    const face = new Mesh(new CircleGeometry(0.44, 48), printed(texture(canvas(256, 256, (g) => { g.fillStyle = AMBER; g.fillRect(0, 0, 256, 256); g.strokeStyle = INK; g.lineWidth = 13; g.beginPath(); g.arc(128, 128, 113, 0, 7); g.stroke(); g.fillStyle = INK; g.textAlign = 'center'; g.font = '700 102px Barlow'; g.fillText(year, 128, 163); }))));
     const rim = new Mesh(new CylinderGeometry(0.47, 0.47, 0.05, 48), poleLook); rim.rotation.set(Math.PI / 2, 0, 0); rim.castShadow = true; face.position.z = 0.03;
     const sign = new Group(); sign.add(rim, face); sign.position.copy(at).setY(3.28).addScaledVector(back, 0.06); sign.rotation.y = a; years.add(post, sign);
   });
   for (const [section, [cx, cz, h]] of Object.entries(LOOKOUTS)) {
-    const n = lists[section].length, spread = 0.56, R = 9.9;
+    const n = lists[section].length, spread = Math.min(0.8, 3.25 / (n - 1)), R = 9.9;
     for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * spread, out = V(Math.sin(a), 0, -Math.cos(a)); card(section, i, V(cx, h + HIGH, cz).addScaledVector(out, R), out.clone().negate()); }
   }
   scene.add(...copies(['board steel', 'board frame', 'board lights'].map((k) => scenery[k]), land.looks, boards));
@@ -120,12 +127,12 @@ export async function createInside(lists, { name, small, pmrem }) {
     // Moves the bus. `cut` places it without driving there.
     place(section, at, cut) { where = section; s = clamp(at, -0.4, last(section) + 0.4); if (cut && section === 'experience') vehicles.at(busAt(s)); },
     // Behind the bus, for the ride between two stops.
-    chase() {
+    chase(tall) {
       const z = busAt(s), a = heading(z), f = V(-Math.sin(a), 0, -Math.cos(a)), r = V(Math.cos(a), 0, -Math.sin(a)), p = V(roadX(z), 0, z).addScaledVector(r, 1.3), ahead = V(roadX(z - 11), 1.5, z - 11);
-      return { pos: p.clone().addScaledVector(f, -8.4).addScaledVector(r, -1.75).setY(2.35), look: p.clone().addScaledVector(f, 5).lerp(ahead, 0.55).setY(1.42) };
+      return { pos: p.clone().addScaledVector(f, tall ? -11 : -8.4).addScaledVector(r, tall ? -0.9 : -1.75).setY(tall ? 3 : 2.35), look: p.clone().addScaledVector(f, 5).lerp(ahead, tall ? 0.3 : 0.55).setY(tall ? 1.1 : 1.42) };
     },
     update(now, dt, eye, look) {
-      time.value = now; sky.dome.position.copy(eye); sky.dome.updateMatrixWorld(); sea.position.x = eye.x; sea.position.z = eye.z; land.update(now);
+      time.value = now; sky.dome.position.copy(eye); sky.dome.updateMatrixWorld(); sea.position.x = eye.x; sea.position.z = eye.z; land.update(now); land.trim(eye); vehicles.trim(eye);
       const speed = vehicles.drive(where === 'experience' ? busAt(s) : busAt(0), dt, now); vehicles.flow(where === 'experience' ? eye.z : busAt(0), dt, now);
       focus.copy(look).sub(eye).setY(0).normalize().multiplyScalar(15).add(eye).setY(0); shine(focus);
       if (current?.item.art && now - lastArt > 1 / 15) { lastArt = now; paintCard(current, now - began); }

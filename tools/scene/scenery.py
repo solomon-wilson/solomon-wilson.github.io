@@ -18,7 +18,7 @@ def palm(seed, height, lean):
             for q, side in ((-1, -1), (0, 0), (1, 1)): vs.append(tuple(p + (s * math.cos(roll) + nrm * math.sin(roll)) * w * side - nrm * w * sag * abs(side))); uv.append((t, .5 + side * .5))
             p = p + f * L / seg; ang -= droop * (1.5 / seg) * (.5 + 1.1 * t)
             if i: b = k0 + (i - 1) * 3; fs += [[b, b + 1, b + 4, b + 3], [b + 1, b + 2, b + 5, b + 4]]
-    crown = mesh('crown', vs, fs); nuts = join('nuts', [rbox('n', (.20, .20, .26), .098, (top.x + math.cos(a) * .24, top.y + math.sin(a) * .24, top.z - .22 - .1 * (i % 2)), (r.random(), r.random(), 0), [5, 5, 5]) for i, a in enumerate(np.linspace(0, 5.6, 7))])
+    crown = mesh('crown', vs, fs); nuts = join('nuts', [rbox('n', (.20, .20, .26), .098, (top.x + math.cos(a) * .24, top.y + math.sin(a) * .24, top.z - .22 - .1 * (i % 2)), (r.random(), r.random(), 0), [2, 2, 2]) for i, a in enumerate(np.linspace(0, 5.6, 7))])
     return trunk, crown, np.array(uv), nuts, top
 
 def crown_part(name, crown, uv, top):
@@ -70,9 +70,8 @@ def main(out):
     a = len(parts); hull, wood, net = boat(); add('boat hull', 'hull', hull, angle=50); add('boat wood', 'wood', wood); add('boat net', 'net', net); group(parts[a:], 0.0, 40, .9)
     # The board that holds a card, 5.35 m wide and 5.12 m high, standing on two posts. Its face is at y = 0, looking towards -y.
     W, Hh, base = 5.35, 5.12, .87; a = len(parts); steel = []
-    for s in (-1, 1): steel += [rbox('p', (.05, .30, Hh + base + 4.2), .006, (s * 1.55 - .09, .34, (Hh + base - 4.2) / 2), n=[1, 1, 1]), rbox('p', (.05, .30, Hh + base + 4.2), .006, (s * 1.55 + .09, .34, (Hh + base - 4.2) / 2), n=[1, 1, 1]), rbox('p', (.16, .03, Hh + base + 4.2), .004, (s * 1.55, .34, (Hh + base - 4.2) / 2), n=[1, 1, 1])]
+    for s in (-1, 1): steel += [rbox('p', (.05, .30, base + 4.35), .006, (s * 1.55 - .09, .34, (base - 4.05) / 2), n=[1, 1, 1]), rbox('p', (.05, .30, base + 4.35), .006, (s * 1.55 + .09, .34, (base - 4.05) / 2), n=[1, 1, 1]), rbox('p', (.16, .03, base + 4.35), .004, (s * 1.55, .34, (base - 4.05) / 2), n=[1, 1, 1])]
     for z in np.linspace(base + .25, base + Hh - .25, 5): steel.append(rbox('r', (W - .1, .07, .09), .008, (0, .15, z), n=[1, 1, 1]))
-    steel += [tube('d', [(-1.5, .42, base + .3), (1.5, .42, base + Hh - .4)], .03, 6), tube('d', [(1.5, .42, base + .3), (-1.5, .42, base + Hh - .4)], .03, 6)]
     for x in (-1.75, 0, 1.75): steel += [tube('a', bend([(x, .10, base + Hh + .02), (x, .02, base + Hh + .32), (x, -.85, base + Hh + .42)], 5, .16), .018, 8), rbox('h', (.62, .20, .09), .03, (x, -.92, base + Hh + .39), (.5, 0, 0), [4, 4, 3])]
     add('board steel', 'galvanised', join('s', steel)); rim = [rbox('f', (W + .16, .16, .10), .015, (0, .05, base - .05), n=[2, 2, 2]), rbox('f', (W + .16, .16, .10), .015, (0, .05, base + Hh + .05), n=[2, 2, 2]), rbox('f', (.10, .16, Hh + .1), .015, (-W / 2 - .05, .05, base + Hh / 2), n=[2, 2, 2]), rbox('f', (.10, .16, Hh + .1), .015, (W / 2 + .05, .05, base + Hh / 2), n=[2, 2, 2]), rbox('b', (W, .05, Hh), .01, (0, .09, base + Hh / 2), n=[2, 2, 2])]
     add('board frame', 'frame', join('f', rim)); group(parts[a:], None, 40, 1.2); add('board lights', 'lamp warm', join('l', [rbox('l', (.52, .13, .02), .005, (x, -.945, base + Hh + .34), (.5, 0, 0), [1, 1, 1]) for x in (-1.75, 0, 1.75)]), flat=True)
@@ -82,7 +81,7 @@ def main(out):
     for i in range(3):
         v, f = box_grid((16, 16, 16)); v = v / np.linalg.norm(v, axis=1, keepdims=True); rng = np.random.default_rng(i); q = v.copy(); d = np.ones(len(v))
         for k in range(26): m = rng.normal(size=3); m /= np.linalg.norm(m); d = np.minimum(d, rng.uniform(.62, .95) / np.maximum(v @ m, .05))
-        o = finish(mesh('rock', v * d[:, None] * [1.0, .85, .62], f)); a = len(parts); add(f'rock{i}', 'rock', o, angle=28, ratio=.7); group(parts[a:], -.25, 32, .8)
+        o = finish(mesh('rock', v * d[:, None] * [1.0, .85, .62], f)); a = len(parts); add(f'rock{i}', 'rock', o, angle=28, ratio=.28); group(parts[a:], -.25, 32, .8)
     for i in range(5):
         wall, roof, dark, lit = house(i); a = len(parts); add(f'house{i} wall', 'wall', join('w', wall), angle=20); add(f'house{i} roof', 'roof', join('r', roof), angle=20)
         for nme, mat, os in (('dark', 'opening', dark), ('lit', 'window', lit)):

@@ -18,8 +18,8 @@ export const shoreGlsl = `
 float roadAt(float z){ float b=max(0.,-300.-z); return 6.5*sin(z*.034)-.0035*b*b; }
 float offShore(vec2 p){ return p.x-(roadAt(p.y)+24.5+2.2*sin(p.y*.05+1.)+1.3*sin(p.y*.13)); }`;
 
-// Viewpoints for the other sections: two on the hillside, two on piers over the sea. [x, z, height]
-export const LOOKOUTS = { about: [-96, 30, 13], projects: [100, 10, 0], services: [-104, -150, 15], contact: [98, -170, 0] };
+// Viewpoints for the other sections: two on knolls above the town, two on piers over the sea. [x, z, height]
+export const LOOKOUTS = { about: [-62, 34, 24], projects: [100, 10, 0], services: [-70, -128, 25], contact: [98, -170, 0] };
 const rough = (x, z) => Math.sin(x * 0.071 + z * 0.043 + 1) * 0.5 + Math.sin(x * 0.033 - z * 0.057 + 4) * 0.7 + Math.sin(x * 0.15 + z * 0.12) * 0.22 + Math.sin(z * 0.19 - x * 0.09 + 2) * 0.18;
 export function ground(x, z) {
   const dx = x - roadX(z); let y = -0.05;
@@ -76,11 +76,13 @@ function road(maps) {
 
 // ---- Placing many copies ----
 const o = new Object3D();
-export function copies(parts, looks, spots, { cast = true, tint } = {}) {
+// Long rows are cut into stretches of road, so that only the stretches in view are drawn.
+export function copies(parts, looks, spots, { cast = true, tint, whole, near = 1e4 } = {}) {
+  if (!whole && spots.length > 8) { const by = {}; spots.forEach((s, i) => (by[Math.floor(s.z / 75)] ??= []).push({ ...s, pick: s.pick ?? i })); return Object.values(by).flatMap((list) => copies(parts, looks, list, { cast, tint, near, whole: true })); }
   return parts.map((p) => {
     const m = new InstancedMesh(p.geometry, looks[p.mat], spots.length); m.castShadow = cast; m.receiveShadow = true;
     spots.forEach((s, i) => { o.position.set(s.x, s.y, s.z); o.rotation.set(s.tilt ?? 0, s.turn ?? 0, s.roll ?? 0, 'YXZ'); o.scale.setScalar((s.size ?? 1) * UNIT); o.updateMatrix(); m.setMatrixAt(i, o.matrix); if (tint?.[p.mat]) m.setColorAt(i, tint[p.mat][Math.floor((s.pick ?? i) % tint[p.mat].length)]); });
-    m.computeBoundingSphere(); return m;
+    m.computeBoundingSphere(); m.userData.far = near; return m;
   });
 }
 
@@ -89,7 +91,7 @@ function woods(atlas, spots) {
   const g = new PlaneGeometry(1, 1); g.translate(0, 0.5, 0); const m = new InstancedMesh(g, new ShaderMaterial({ uniforms: { atlas: { value: atlas } }, side: DoubleSide, vertexShader: `attribute vec4 what; varying vec2 v; varying vec3 way; varying float shade;
       void main(){ vec3 at=instanceMatrix[3].xyz; float size=what.y; vec3 to=cameraPosition-at; vec3 r=normalize(vec3(to.z,0.,-to.x)); float flip=what.z; vec3 p=at+r*position.x*size*flip+vec3(0.,position.y*size-.035*size,0.); float n=what.x; v=vec2((mod(n,4.)+uv.x*.98+.01)/4.,(1.-floor(n/4.)+uv.y*.98+.01)/2.); shade=what.w; way=p-cameraPosition; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
     fragmentShader: `uniform sampler2D atlas; varying vec2 v; varying vec3 way; varying float shade; ${haze}
-      void main(){ vec4 c=texture2D(atlas,v,-.6); if(c.a<.42) discard; float far=length(way); float k=1.-exp(-pow(far*.0052,2.)); vec3 col=c.rgb/max(c.a,.6)*shade; col.r=mix(col.r,min(col.r,col.g*.92),.85); col.b*=.9; col=mix(col,hazeColour(way/far),k); gl_FragColor=vec4(col,1.); ${tail} }` }), spots.length);
+      void main(){ vec4 c=texture2D(atlas,v,-.6); if(c.a<.42) discard; float far=length(way); float k=1.-exp(-pow(far*.0033,2.)); vec3 col=c.rgb/max(c.a,.6)*shade; col.r=mix(col.r,min(col.r,col.g*.92),.85); col.b*=.9; col=mix(col,hazeColour(way/far),k); gl_FragColor=vec4(col,1.); ${tail} }` }), spots.length);
   const what = new Float32Array(spots.length * 4); spots.forEach((s, i) => { o.position.set(s.x, s.y, s.z); o.rotation.set(0, 0, 0); o.scale.setScalar(1); o.updateMatrix(); m.setMatrixAt(i, o.matrix); what.set([s.kind, s.size, s.flip, s.shade], i * 4); });
   g.setAttribute('what', new InstancedBufferAttribute(what, 4)); m.frustumCulled = false; return m;
 }
@@ -115,16 +117,16 @@ export async function createLand(models, { stops, gap, side, time, small }) {
 
   // The verge: a railing on the sea side, lamps, poles with wires.
   const open = (z) => { const i = Math.round(-z / gap); return i >= 0 && i < stops && side(i) > 0 && Math.abs(z + i * gap) < 4.2; };
-  const rails = []; for (let z = 70; z > -400; z -= 3 * UNIT) if (!open(z)) rails.push({ ...along(z, 3.05), y: -0.03, turn: heading(z) }); put(copies(pick('rail post', 'rail bars'), looks, rails));
+  const rails = []; for (let z = 70; z > -400; z -= 3 * UNIT) if (!open(z)) rails.push({ ...along(z, 3.05), y: -0.03, turn: heading(z) }); put(copies(pick('rail post', 'rail bars'), looks, rails, { near: small ? 90 : 190 }));
   const lamps = []; for (let i = -1; i < stops + 2; i++) { const z = -i * gap - 10.2; lamps.push({ ...along(z, 3.45), y: -0.05, turn: Math.PI + heading(z) }); } put(copies(pick('lamp pole', 'lamp light'), looks, lamps));
-  const poles = []; for (let i = -2; i < stops + 3; i++) { const z = -i * gap - 6.5; poles.push({ ...along(z, -8.7), turn: heading(z) + r() * 0.06, roll: (r() - 0.5) * 0.05 }); } put(copies(pick('pole', 'pole caps'), looks, poles));
+  const poles = []; for (let i = -2; i < stops + 3; i++) { const z = -i * gap - 6.5; poles.push({ ...along(z, -8.7), turn: heading(z) + r() * 0.06, roll: (r() - 0.5) * 0.05 }); } put(copies(pick('pole'), looks, poles, { near: small ? 130 : 260 })); if (!small) put(copies(pick('pole caps'), looks, poles, { near: 70, cast: false }));
   for (const dx of [-0.72, 0, 0.72]) { const line = []; poles.forEach((p, i) => { const q = poles[i + 1]; for (let k = 0; k < (q ? 8 : 1); k++) { const t = k / 8, m = q ?? p; line.push(V(p.x + (m.x - p.x) * t + dx * UNIT, p.y + (m.y - p.y) * t + 8.38 * UNIT - Math.sin(Math.PI * t) * 0.55, p.z + (m.z - p.z) * t)); } }); group.add(new Mesh(new TubeGeometry(new CatmullRomCurve3(line, false, 'catmullrom', 0), line.length * 2, 0.014, 4), std(0x0c0c0e, 0.6))); }
 
   // Palms on the sand and along the verge, never between the visitor and a card.
   const palms = [[], [], []], far = small ? 1 : 2;
   for (let i = -1; i < stops + 3; i++) { const k = -side(i), z0 = -i * gap; for (let j = 0; j < far + 1; j++) { const z = z0 - 3 - r() * 14, dx = 9.5 + r() * 7; palms[(i + j + 3) % 3].push({ ...along(z, dx), turn: r() * 6.3, size: 0.85 + r() * 0.35 }); } if (k < 0) palms[i % 3 < 0 ? 0 : i % 3].push({ ...along(z0 - 5 - r() * 6, -10.5 - r() * 3), turn: r() * 6.3, size: 0.9 + r() * 0.3 }); }
   for (const [cx, cz, h] of Object.values(LOOKOUTS)) if (h) for (let j = 0; j < 6; j++) { const a = -1.5 + j * 0.6, d = 15 + r() * 7, x = cx + Math.sin(a) * d, z = cz - Math.cos(a) * d; palms[j % 3].push({ x, y: ground(x, z), z, turn: r() * 6.3, size: 0.75 + r() * 0.35 }); }
-  palms.forEach((spots, i) => { spots.forEach((s) => { s.y -= 0.12; }); put(copies(pick(`palm${i} trunk`, `palm${i} nuts`), looks, spots)); const [crown] = copies(pick(`palm${i} crown`), looks, spots); group.add(crown); });
+  palms.forEach((spots, i) => { spots.forEach((s) => { s.y -= 0.12; }); put(copies(pick(`palm${i} trunk`, `palm${i} crown`), looks, spots, { near: small ? 170 : 1e4 })); if (!small) put(copies(pick(`palm${i} nuts`), looks, spots, { near: 80 })); });
 
   // The town on the hillside, and trees between the houses.
   const clear = (x, z, d) => Object.values(LOOKOUTS).every(([cx, cz]) => Math.hypot(x - cx, z - cz) > d), homes = [[], [], [], [], []], taken = [];
@@ -132,18 +134,20 @@ export async function createLand(models, { stops, gap, side, time, small }) {
   const c = (...list) => list.map((h) => new Color(h)), tint = { wall: c(0xcdb9a0, 0xc8c3b4, 0xd29b72, 0xa9b8bd, 0xd8cfae, 0xb98a7a, 0x9fb09a, 0xe0d8cc), roof: c(0x7a3a26, 0x8d8b8a, 0x6b3626, 0x43566a, 0x9a9690, 0x5d2f24) };
   homes.forEach((spots, i) => { if (spots.length) put(copies(pick(`house${i} wall`, `house${i} roof`, `house${i} dark`, `house${i} lit`), looks, spots, { cast: false, tint })); });
   const trees = [], tree = (x, z, kind, size) => trees.push({ x, y: ground(x, z), z, kind, size, flip: r() < 0.5 ? -1 : 1, shade: 0.75 + r() * 0.5 });
-  for (let n = 0; n < (small ? 900 : 2000); n++) { const z = 70 - r() * 500, dx = -13 - r() ** 1.4 * 215, x = roadX(z) + dx; if (clear(x, z, 21) && taken.every(([a, b]) => Math.hypot(a - x, b - z) > 4.6)) tree(x, z, Math.floor(r() * 6), 6.5 + r() * 6.5); }
+  for (let n = 0; n < (small ? 800 : 1700); n++) { const z = 70 - r() * 500, dx = -13 - r() ** 1.2 * 215, x = roadX(z) + dx; if (clear(x, z, 21) && taken.every(([a, b]) => Math.hypot(a - x, b - z) > 4.6 && !(x > a && x < a + 15 && Math.abs(b - z) < 5.5))) tree(x, z, Math.floor(r() * 6), 5 + r() * 6.5); }
   for (let n = 0; n < (small ? 260 : 620); n++) { const z = 60 - r() * 440, left = r() < 0.62, dx = left ? -9.4 - r() * 6 : 8.4 + r() * 4.5, x = roadX(z) + dx; tree(x, z, 6 + Math.floor(r() * 2), left ? 1 + r() * 1.9 : 0.6 + r() * 0.8); }
   for (const [cx, cz, h] of Object.values(LOOKOUTS)) if (h) for (let j = 0; j < 40; j++) { const a = r() * 6.3, d = 11.5 + r() * 9; tree(cx + Math.sin(a) * d, cz + Math.cos(a) * d, 6 + (j % 2), 1 + r() * 1.6); }
+  // Low scrub on the verge, kept out of the line between a visitor and a card.
+  for (let n = 0; n < (small ? 120 : 300); n++) { const z = 50 - r() * 440, i = Math.round(-z / gap), near = z + i * gap; if (side(i) < 0 && near > -1.5 && near < 12) continue; const x = roadX(z) - 3.5 - r() * 5.5; tree(x, z, 6 + Math.floor(r() * 2), 0.28 + r() * 0.5); }
   group.add(woods(atlas, trees));
 
   // The shore: boats pulled up on the sand, boats at anchor, rocks at the water's edge.
   const paint = { hull: c(0x8f2a1c, 0x1f6f5e, 0xc98a1c, 0x2b5c9a, 0xb8b2a2) }, beached = [], boats = [];
   for (let i = 0; i < 9; i++) { const z = 12 - i * 36 - r() * 14, dx = 15.5 + r() * 3.4, s = along(z, dx); beached.push({ ...s, y: s.y + 0.02, turn: 1.1 + r() * 0.9, roll: 0.16 * (r() < 0.5 ? -1 : 1), tilt: 0.05, pick: i }); }
-  put(copies(pick('boat hull', 'boat wood', 'boat net'), looks, beached, { tint: paint }));
+  put(copies(pick('boat hull', 'boat wood', 'boat net'), looks, beached, { tint: paint, near: small ? 120 : 260 }));
   const afloat = []; for (let i = 0; i < 9; i++) { const z = -14 - i * 38 - r() * 16; afloat.push({ x: roadX(z) + 38 + r() * 34, y: SEA - 0.28, z, turn: 0.6 + r() * 1.8, pick: i + 2 }); }
-  boats.push(...copies(pick('boat hull', 'boat wood', 'boat net'), looks, afloat, { tint: paint, cast: false })); put(boats);
-  const rocks = [[], [], []]; for (let n = 0; n < 74; n++) { const z = 50 - r() * 470, e = -1.5 + r() * 7, x = shoreX(z) + e; if (Math.sin(z * 0.045) > 0.1) rocks[n % 3].push({ x, y: ground(x, z) + 0.1, z, turn: r() * 6.3, size: 0.4 + r() * 1.5 }); } rocks.forEach((s, i) => put(copies(pick(`rock${i}`), looks, s)));
+  boats.push(...copies(pick('boat hull', 'boat wood', 'boat net'), looks, afloat, { tint: paint, cast: false, whole: true })); put(boats);
+  const rocks = [[], [], []]; for (let n = 0; n < 74; n++) { const z = 50 - r() * 470, e = -1.5 + r() * 7, x = shoreX(z) + e; if (Math.sin(z * 0.045) > 0.1) rocks[n % 3].push({ x, y: ground(x, z) + 0.1, z, turn: r() * 6.3, size: 0.4 + r() * 1.5 }); } rocks.forEach((s, i) => put(copies(pick(`rock${i}`), looks, s, { near: small ? 80 : 170 })));
 
   // The viewpoints: a round concrete deck with a railing.
   const deckLook = looks.concrete.clone(); deckLook.onBeforeCompile = () => {}; deckLook.customProgramCacheKey = () => 'deck'; const ring = [];
@@ -157,6 +161,8 @@ export async function createLand(models, { stops, gap, side, time, small }) {
   // Boats at anchor rise and fall.
   return {
     group, looks,
+    // Small things far down the road are not worth drawing.
+    trim(eye) { for (const m of group.children) if (m.userData.far < 1e4) { const b = m.boundingSphere, far = Math.hypot(b.center.x - eye.x, b.center.z - eye.z) - b.radius; m.visible = far < m.userData.far; } },
     update(now) { if (small) return; afloat.forEach((s, i) => { o.position.set(s.x, s.y + Math.sin(now * 0.8 + i * 2) * 0.09, s.z); o.rotation.set(Math.sin(now * 0.7 + i) * 0.035, s.turn, Math.sin(now * 0.9 + i * 3) * 0.06, 'YXZ'); o.scale.setScalar(UNIT); o.updateMatrix(); for (const b of boats) b.setMatrixAt(i, o.matrix); }); for (const b of boats) b.instanceMatrix.needsUpdate = true; },
   };
 }

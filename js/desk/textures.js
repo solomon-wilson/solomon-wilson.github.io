@@ -38,44 +38,6 @@ export function wrap(g, text, width) {
   return lines;
 }
 
-export const wood = (base, dark, seed = 1, planks = 4) => canvas(1024, 1024, (g, w, h) => {
-  const r = random(seed);
-  g.fillStyle = base; g.fillRect(0, 0, w, h);
-  const ph = h / planks;
-  for (let p = 0; p < planks; p++) {
-    g.save();
-    g.beginPath(); g.rect(0, p * ph, w, ph); g.clip();
-    g.globalAlpha = r() * 0.22; g.fillStyle = dark; g.fillRect(0, p * ph, w, ph);
-    g.strokeStyle = dark;
-    const knot = r() * w, ky = (p + 0.3 + r() * 0.4) * ph;
-    for (let i = 0; i < 90; i++) {
-      const y0 = p * ph + r() * ph;
-      g.globalAlpha = 0.05 + r() * 0.2; g.lineWidth = 0.5 + r() * 2.4;
-      g.beginPath();
-      for (let x = 0; x <= w; x += 32) {
-        const d = Math.exp(-(((x - knot) / 90) ** 2)) * 26 * Math.sign(y0 - ky || 1);
-        const y = y0 + Math.sin(x * 0.006 + p * 2 + y0 * 0.02) * 5 + d;
-        x ? g.lineTo(x, y) : g.moveTo(x, y);
-      }
-      g.stroke();
-    }
-    g.globalAlpha = 0.7; g.fillStyle = '#0c0603'; g.fillRect(0, p * ph, w, 2.5);
-    g.restore();
-  }
-});
-
-export const plaster = (base) => canvas(512, 512, (g, w, h) => {
-  const r = random(9);
-  g.fillStyle = base; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 260; i++) {
-    const x = r() * w, y = r() * h, s = 20 + r() * 80;
-    const grad = g.createRadialGradient(x, y, 0, x, y, s);
-    grad.addColorStop(0, r() > 0.5 ? '#ffffff0a' : '#0000000d'); grad.addColorStop(1, '#0000');
-    g.fillStyle = grad; g.fillRect(x - s, y - s, s * 2, s * 2);
-  }
-  for (let i = 0; i < 9000; i++) { g.fillStyle = r() > 0.5 ? '#ffffff0c' : '#0000000f'; g.fillRect(r() * w, r() * h, 2, 2); }
-});
-
 // Gara: the indigo tie-dye cloth made in Sierra Leone. Rings and dots are where the cloth resisted the dye.
 export const gara = () => canvas(512, 1024, (g, w, h) => {
   const r = random(23);

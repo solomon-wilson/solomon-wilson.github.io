@@ -31,9 +31,9 @@ function prepare(parts) {
   return { body: Object.entries(body).map(([mat, list]) => [mat, list.length > 1 ? mergeGeometries(list) : list[0]]), wheels, r: wheels[0].at[0][1] };
 }
 
-function build(shape, looks, { shadow = true } = {}) {
+function build(shape, looks, { shadow = true, plain = false } = {}) {
   const root = new Group(), body = new Group(); root.scale.setScalar(UNIT); root.add(body);
-  for (const [mat, g] of shape.body) { const m = new Mesh(g, looks[mat]); m.castShadow = shadow && !['glass', 'seat', 'black'].includes(mat); m.receiveShadow = mat !== 'glass'; if (mat === 'glass') m.renderOrder = 2; body.add(m); }
+  for (const [mat, g] of shape.body) { if (plain && ['seat', 'black', 'can', 'rope'].includes(mat)) continue; const m = new Mesh(g, looks[mat]); m.castShadow = shadow && !['glass', 'seat', 'black'].includes(mat); m.receiveShadow = mat !== 'glass'; if (mat === 'glass') m.renderOrder = 2; body.add(m); }
   const wheels = shape.wheels.map((p) => { const m = new InstancedMesh(p.geometry, looks[p.mat], p.at.length); m.castShadow = shadow; m.frustumCulled = false; root.add(m); return { m, at: p.at }; });
   let turn = 0;
   const v = { root, body, roll(distance) { turn -= distance / (UNIT * shape.r); for (const w of wheels) { w.at.forEach((p, i) => { const left = p[0] < 0; o.position.set(...p); o.rotation.set(left ? -turn : turn, left ? Math.PI : 0, 0, 'YXZ'); o.scale.setScalar(1); o.updateMatrix(); w.m.setMatrixAt(i, o.matrix); }); w.m.instanceMatrix.needsUpdate = true; } } };
@@ -57,7 +57,7 @@ export function createVehicles(models, { name, small }) {
   const lit = looks['lamp head'].clone(); lit.emissiveIntensity = 7;
   const coats = { silver: paint('silver', 'diffuseColor.rgb = vec3(.33,.35,.37);'), taxi: paint('taxi', 'diffuseColor.rgb = mix(vec3(.70,.68,.62), vec3(.85,.46,.03), step(1.02, abs(vAt.z)));'), red: paint('red', 'diffuseColor.rgb = vec3(.28,.022,.018);'), yellow: paint('yellow', 'diffuseColor.rgb = vec3(.83,.45,.03);'), blue: paint('blue', 'diffuseColor.rgb = vec3(.03,.13,.34);') };
   const plan = [['car', 'taxi', 9.5, -30], ['kekeh', 'yellow', 7, -85], ['car', 'silver', 10.5, -150], ['kekeh', 'blue', 7.6, -210]].slice(0, small ? 2 : 4);
-  const traffic = plan.map(([shape, coat, speed, z]) => { const v = build(shapes[shape], { ...looks, paint: coats[coat], 'lamp head': lit }); underneath(v, shape === 'car' ? 2.4 : 1.7, shape === 'car' ? 4.9 : 3.2, dark); group.add(v.root); return { ...v, speed, z }; });
+  const traffic = plan.map(([shape, coat, speed, z]) => { const v = build(shapes[shape], { ...looks, paint: coats[coat], 'lamp head': lit }, { shadow: !small, plain: small }); underneath(v, shape === 'car' ? 2.4 : 1.7, shape === 'car' ? 4.9 : 3.2, dark); group.add(v.root); return { ...v, speed, z }; });
   // Two that have pulled in at the side.
   const parked = (small ? [] : [['kekeh', 'red', -5.0, -2 * 24 - 13, 0.25], ['car', 'silver', -5.4, -8 * 24 - 12, 0.1], ['kekeh', 'yellow', -4.9, -5 * 24 + 11, 3.0]]).map(([shape, coat, dx, z, turn]) => { const v = build(shapes[shape], { ...looks, paint: coats[coat] }); underneath(v, shape === 'car' ? 2.4 : 1.7, shape === 'car' ? 4.9 : 3.2, dark); v.root.position.set(roadX(z) + dx, -0.05, z); v.root.rotation.y = heading(z) + turn; group.add(v.root); return v; });
 
@@ -73,6 +73,7 @@ export function createVehicles(models, { name, small }) {
       brake.emissiveIntensity += ((speed < 0.4 || push < -1.2 ? 1.25 : 0.22) - brake.emissiveIntensity) * Math.min(1, dt * 9);
       return Math.abs(speed);
     },
+    trim(eye) { for (const v of [...traffic, ...parked, bus]) v.root.visible = v.root.position.distanceTo(eye) < (small ? 150 : 260); },
     // Oncoming traffic comes out of the haze and goes past the visitor.
     flow(eyeZ, dt, now) { traffic.forEach((t, i) => { t.z += t.speed * dt; if (t.z > eyeZ + 16 || t.z < eyeZ - 330) t.z = eyeZ - 190 - i * 34; place(t, t.z, -1.3, true); t.roll(t.speed * dt); t.body.rotation.z = Math.sin(now * 6 + i) * 0.004; }); },
   };

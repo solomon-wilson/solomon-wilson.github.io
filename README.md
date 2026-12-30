@@ -1,6 +1,6 @@
 # solomon-wilson.github.io
 
-My portfolio. A headset waits on a night desk overlooking Freetown. Choose a section and a person picks it up, puts it on and takes you into a 3D world, where work experience is a bus route with a stop for each role. A simple text version serves slow connections, older phones and screen readers.
+My portfolio. A headset waits on a night desk overlooking Freetown. Scroll, or choose a section, and a person picks it up, puts it on and takes you into a 3D world, where work experience is a bus route with a stop for each role. A simple text version serves slow connections, older phones and screen readers.
 
 ## Change the content
 
@@ -26,6 +26,10 @@ GitHub Pages publishes whatever is on `main`.
 
 The 3D version opens by default. The simple version opens first when the browser reports a 2G or 3G connection, data saving or reduced motion, or has no WebGL 2, and whenever the 3D code fails to load. Buttons switch between the two and the choice is remembered. Add `?view=desk` or `?view=simple` to a link to force one.
 
+## How scrolling works
+
+Scrolling (or dragging up and down on a phone) moves one position forward or back, and everything on screen follows from it: the person putting the headset on, then the ride between stops, then the next section. The logic is in `playRide`, `travel` and `scrollBy` in `js/desk/main.js`. The view holds still at each card so that it can be read. With reduced motion, one scroll goes straight to the next card.
+
 ## If something breaks
 
 - **Blank or broken 3D view:** open the browser console. The page falls back to the simple version by itself if the 3D view cannot start. If only the person fails to load, the camera flies straight into the headset.
@@ -41,9 +45,11 @@ The 3D version opens by default. The simple version opens first when the browser
 - `js/boot.js` chooses the version.
 - `js/desk/main.js` holds the camera, clicks and controls.
 - `js/desk/choreography.js` is the pick-up: every movement and its timing. `person.js` loads and poses the figure, `headset.js` draws the headset.
-- `js/desk/inside.js` is the world inside: sea, sky, bus route and cards. `art.js` has the project drawings.
+- `js/desk/inside.js` is the world inside: the cards on their boards, the bus route, the sun and its shadows. `art.js` has the project drawings.
+- `js/desk/air.js` has the sky photograph, haze and sea. `land.js` has the coast road, beach, hillside, houses, palms and boats. `vehicles.js` has the minibus and traffic. `models.js` loads the packed models.
 - `props.js` has the desk objects, `outside.js` the window, `textures.js` the painted surfaces and `sound.js` the sounds.
-- `models/` is the figure. `tools/person/build.py` makes it from MakeHuman data. You only need it to change the body, face or clothes.
+- `models/` has the figure, `models/world/` the vehicles, scenery, sky and ground, and `models/room/` the window view, wood and plaster.
+- `tools/person/build.py` makes the figure from MakeHuman data. The scripts in `tools/scene/` make the rest with Blender's Python module (`pip install bpy`), NumPy and OpenCV: `minibus.py`, `car.py`, `kekeh.py` and `scenery.py` each take the output file as their only argument. You only need them to change a shape or a surface.
 - `vendor/three.min.js` is Three.js r188, cut down to the parts used. To rebuild it, run this in a folder where `three@0.188` and `esbuild` are installed:
   `NODE_PATH=$PWD/node_modules npx esbuild <repo>/tools/three-entry.js --bundle --minify --format=esm --legal-comments=eof --outfile=<repo>/vendor/three.min.js`
 
@@ -52,3 +58,5 @@ The 3D version opens by default. The simple version opens first when the browser
 The idea of an object you can step into was inspired by [Felix Rieseberg's site](https://felixrieseberg.com/). No code, models, textures or sounds were copied from it. The headset is an original design.
 
 The figure is a generic character, not a likeness of me. It is built from [MakeHuman](http://www.makehumancommunity.org/) base mesh, targets, skin and clothes, released under CC0 1.0 (Data Collection AB, Joel Palmius, Jonas Hauquier), as packaged in `ara3d-data` 1.4.0. Three.js is MIT licensed. Barlow Condensed uses the SIL Open Font License.
+
+The scroll-driven journey follows ideas from [cinematic-scroll](https://github.com/Motionsites-AI/cinematic-scroll) by MotionSites (MIT). The vehicles, houses, boats, hills and surfaces are original models made for this site, with no maker's badge or design. The tree pictures were rendered from [ez-tree](https://github.com/dgreenheck/ez-tree) by Daniel Greenheck (MIT). The sky is "The Sky Is On Fire" from [Poly Haven](https://polyhaven.com/a/the_sky_is_on_fire) (CC0), with the hills added.

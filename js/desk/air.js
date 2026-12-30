@@ -43,9 +43,9 @@ export async function makeSea(photo, time, shoreGlsl) {
     fragmentShader: `${lookUp} ${haze} ${shoreGlsl} uniform sampler2D waves; uniform float time; varying vec3 w;
       void main(){ vec3 v=w-cameraPosition; float far=length(v); v/=far; vec2 p=w.xz; float out_=offShore(p);
         vec3 a=texture2D(waves,p*.021+vec2(.004,.012)*time).xyz, b=texture2D(waves,p.yx*.057+vec2(-.011,.008)*time).xyz, c=texture2D(waves,p*.19+vec2(.03,.021)*time).xyz;
-        vec2 t=(a.xy-.5)*1.1+(b.xy-.5)*.8+(c.xy-.5)*.55; t*=1.15/(1.+far*.010); vec3 n=normalize(vec3(t.x,1.,t.y)); float up=max(dot(-v,n),0.02);
+        vec2 t=(a.xy-.5)*.95+(b.xy-.5)*.50+(c.xy-.5)*.20; t*=.62/(1.+far*.010); vec3 n=normalize(vec3(t.x,1.,t.y)); float up=max(dot(-v,n),0.02);
         vec3 r=reflect(v,n); r.y=abs(r.y)+.02; float f=.02+.98*pow(1.-up,5.); f=mix(f,min(f,.72),smoothstep(30.,300.,far));
-        float deep=smoothstep(0.,26.,out_); vec3 body=mix(vec3(.115,.135,.115),vec3(.010,.036,.050),deep); vec3 c0=mix(body,sky(normalize(r),2.),f);
+        float deep=smoothstep(0.,26.,out_); vec3 body=mix(vec3(.115,.135,.115),vec3(.010,.036,.050),deep); vec3 c0=mix(body,sky(normalize(r),3.2),f);
         float g=max(dot(r,${v3(SUN)}),0.); c0+=vec3(1.,.55,.24)*(pow(g,420.)*2.2+pow(g,60.)*.10);
         // Small breakers run up the sand and leave lace behind them.
         float n1=a.z, wob=(texture2D(waves,p*.012).z-.5)*5., run=out_+wob, swash=1.6+1.5*sin(time*.42+p.y*.05); float foam=0.;

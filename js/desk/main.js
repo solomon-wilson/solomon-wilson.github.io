@@ -8,6 +8,7 @@ import * as props from './props.js';
 import { choreograph, T } from './choreography.js';
 import { createHeadset, stand } from './headset.js';
 import { CARD, createInside, listsOf, SECTIONS } from './inside.js';
+import { picture } from './models.js';
 import { createOutside } from './outside.js';
 import { createPerson } from './person.js';
 import { sound } from './sound.js';
@@ -34,8 +35,8 @@ const loadImage = (src) => new Promise((done) => { const i = new Image(); i.onlo
 
 export async function createDesk(stage) {
   const content = readContent();
-  const [portrait] = await Promise.all([
-    loadImage($('.intro img').src),
+  const [portrait, night, lamps, wood, plaster] = await Promise.all([
+    loadImage($('.intro img').src), picture('room/night.webp'), picture('room/night-lights.webp'), picture('room/wood.webp', { repeat: true }), picture('room/plaster.webp', { colour: false, repeat: true }),
     ...['700 20px Barlow', '500 20px Barlow'].map((f) => document.fonts.load(f).catch(() => {})),
   ]);
 
@@ -61,12 +62,12 @@ export async function createDesk(stage) {
 
   // ---- The room ----
   const win = { l: -9.6, r: 9.6, b: 0.6, t: 12.4 }, WALL = -9.5;
-  const room = props.room(win, WALL); room.position.z = WALL; scene.add(room);
-  const outside = createOutside(win.r - win.l, win.t - win.b);
+  const room = props.room(win, WALL, { wood, plaster }); room.position.z = WALL; scene.add(room);
+  const outside = createOutside(win.r - win.l, win.t - win.b, { night, lamps });
   outside.group.position.set((win.l + win.r) / 2, (win.b + win.t) / 2, WALL - 4.3); outside.group.children[0].scale.setScalar(1.35);
   scene.add(outside.group);
 
-  const headset = createHeadset(content.roles), rest = new Vector3(0, 1.86, 1.05), base = stand();
+  const headset = createHeadset(content.roles), rest = new Vector3(0, 1.86, 1.05), base = stand(wood);
   headset.group.position.copy(rest); headset.group.rotation.x = -0.06; base.position.set(0, 0, 0.15);
   const lamp = props.lamp(); lamp.position.set(-5.3, 0, -0.6);
   const plant = props.plant(); plant.position.set(-8.6, 0, -0.9);
@@ -78,8 +79,8 @@ export async function createDesk(stage) {
   scene.add(headset.group, base, shade, lamp, plant, mug, books, photo, bus);
 
   const glassGlow = new PointLight(0xffa060, 3, 7, 1.8); glassGlow.position.set(0, 2, 2.6);
-  const roomFill = new PointLight(0xffb27a, 70, 44, 1.5); roomFill.position.set(5, 9, 13);
-  const wallWash = new PointLight(0xffa766, 60, 22, 1.6); wallWash.position.set(-13, 7, -5);
+  const roomFill = new PointLight(0xffc596, 62, 44, 1.5); roomFill.position.set(5, 9, 13);
+  const wallWash = new PointLight(0xffbd8a, 52, 22, 1.6); wallWash.position.set(-13, 7, -5);
   const key = new SpotLight(0xffd2a6, 150, 34, 0.5, 0.9, 1.4); key.position.set(-8, 12.5, 9); key.target.position.set(0, 5, -4);
   const rim = new SpotLight(0x7fa0ff, 170, 30, 0.6, 0.9, 1.4); rim.position.set(8, 11, -8.2); rim.target.position.set(0, 6.5, -4.4);
   const sky = new HemisphereLight(0x5a6fa8, 0x3a2010, 0.55);
@@ -133,7 +134,7 @@ export async function createDesk(stage) {
     if (u < 0 || i === last()) { a.pos.addScaledVector(a.pos.clone().sub(a.look).normalize(), Math.abs(u) * 5); return a; }
     const e = inside.travel(u); if (e < 1e-5) return a;
     const b = cardFrame(view, i + 1), f = { pos: a.pos.lerp(b.pos, e), look: a.look.lerp(b.look, e), d: a.d + (b.d - a.d) * e };
-    if (view === 'experience') { const k = smooth(0, 0.3, e) * smooth(1, 0.7, e), c = inside.chase(); f.pos.lerp(c.pos, k); f.look.lerp(c.look, k); f.d += (5 - f.d) * k; }     // drop in behind the bus
+    if (view === 'experience') { const k = smooth(0, 0.3, e) * smooth(1, 0.7, e), c = inside.chase(upright()); f.pos.lerp(c.pos, k); f.look.lerp(c.look, k); f.d += (5 - f.d) * k; }     // drop in behind the bus
     else f.pos.addScaledVector(f.pos.clone().sub(f.look).normalize(), Math.sin(Math.PI * e) * 1.5);
     return f;
   }
@@ -284,7 +285,7 @@ export async function createDesk(stage) {
   }
   function setPower(v) {
     power = v; lamp.userData.setPower(v); outside.setPower(v);
-    roomFill.intensity = 6 + 64 * v; wallWash.intensity = 60 * v; key.intensity = 14 + 136 * v; scene.environmentIntensity = 0.13 + 0.29 * v;
+    roomFill.intensity = 6 + 56 * v; wallWash.intensity = 52 * v; key.intensity = 14 + 136 * v; scene.environmentIntensity = 0.13 + 0.29 * v;
   }
   setPower(1);
 
@@ -381,6 +382,7 @@ export async function createDesk(stage) {
     }
   }
   function frame() {
+    renderer.info.autoReset = false; renderer.info.reset();
     const stamp = performance.now(), raw = (stamp - lastFrame) / 1000, dt = Math.min(raw, 0.05);
     lastFrame = stamp; advance(dt);
     if (!headset.state.ready) headset.state.progress = Math.min(0.94, headset.state.progress + dt * 0.35);
@@ -401,7 +403,7 @@ export async function createDesk(stage) {
     }
     if (world) { inside.update(now, dt, camera.position, cam.look); if (!small || frames60 % 2) shadows = Math.max(shadows, 1); }
     else { outside.update(now, dt); headset.update(now); glassGlow.intensity = 3 + headset.state.glow * 26; mug.userData.steam.material.uniforms.time.value = now; mug.userData.steam.lookAt(camera.position.x, mug.userData.steam.getWorldPosition(right).y, camera.position.z); }
-    const stageScene = world ? inside.scene : scene; renderer.toneMapping = world ? NeutralToneMapping : ACESFilmicToneMapping; renderer.toneMappingExposure = world ? 1 : 1.3;
+    const stageScene = world ? inside.scene : scene; renderer.toneMapping = world ? NeutralToneMapping : ACESFilmicToneMapping; renderer.toneMappingExposure = world ? 1 : 1.3; if (camera.near !== (world ? 0.6 : 0.1)) { camera.near = world ? 0.6 : 0.1; camera.updateProjectionMatrix(); }
 
     renderer.shadowMap.autoUpdate = false; if (shadows > 0) { renderer.shadowMap.needsUpdate = true; shadows--; }
     if (composer) { finish.uniforms.time.value = now; pass.scene = stageScene; bloom.strength = world ? 0.11 : 0.26; bloom.threshold = world ? 1.25 : 1; composer.render(); } else renderer.render(stageScene, camera);

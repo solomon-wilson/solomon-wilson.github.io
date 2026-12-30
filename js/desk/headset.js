@@ -99,8 +99,9 @@ export function createHeadset(roles) {
   };
 }
 
-export function stand() {
-  const g = new Group(), wood = new MeshStandardMaterial({ color: 0x6d3f22, roughness: 0.5 }), brass = new MeshStandardMaterial({ color: 0xb98a45, roughness: 0.35, metalness: 0.9 });
+export function stand(grain) {
+  const map = grain.clone(); map.repeat.set(0.45, 0.45); map.offset.set(0.2, 0.3); // a darker cut of the desk's own wood
+  const g = new Group(), wood = new MeshPhysicalMaterial({ color: 0x8f7c58, map, roughness: 0.5, clearcoat: 0.4, clearcoatRoughness: 0.3 }), brass = new MeshStandardMaterial({ color: 0xb98a45, roughness: 0.35, metalness: 0.9 });
   const add = (geo, m, x, y, z) => { const o = new Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
   add(new CylinderGeometry(0.95, 1.02, 0.16, 56), wood, 0, 0.08, 0); add(new CylinderGeometry(0.07, 0.09, 1.6, 20), brass, 0, 0.9, -0.1);
   const cradle = add(new TorusGeometry(0.62, 0.07, 12, 40, Math.PI), wood, 0, 1.55, -0.1); cradle.rotation.x = Math.PI / 2; cradle.rotation.z = Math.PI; cradle.scale.set(1, 1.1, 1.8);
