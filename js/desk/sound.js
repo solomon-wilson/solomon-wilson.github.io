@@ -23,13 +23,13 @@ export const sound = {
     ctx.resume();
     master.gain.setTargetAtTime(force ? 1 : 0, ctx.currentTime, 0.3);
   },
-  // kind: 'click' for switches and paper, 'drive' for the disk drive
+  // kind: 'click' for switches, 'open' for arriving in the world inside
   play(kind) {
     if (!this.on) return;
-    const hits = kind === 'drive' ? [0, 0.12, 0.2, 0.42, 0.5, 0.58, 0.8] : [0];
-    for (const at of hits) {
-      const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + at;
-      o.type = 'square'; o.frequency.setValueAtTime(kind === 'drive' ? 95 : 190, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.05);
+    if (kind === 'open') { [262, 330, 392, 523].forEach((f, i) => { const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + i * 0.13; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.09, t + 0.05); g.gain.exponentialRampToValueAtTime(0.001, t + 1.8); o.connect(g).connect(master); o.start(t); o.stop(t + 1.9); }); return; }
+    {
+      const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime;
+      o.type = 'square'; o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.05);
       g.gain.setValueAtTime(0.1, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
       o.connect(g).connect(master); o.start(t); o.stop(t + 0.08);
     }

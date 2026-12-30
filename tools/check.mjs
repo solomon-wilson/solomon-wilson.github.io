@@ -25,35 +25,47 @@ async function open(query, options = {}, before) {
 }
 
 const tests = [
-  async function deskOnDesktop() {
-    const t = await open('?view=desk'); await t.desk();
-    for (const name of ['about', 'experience', 'projects', 'services', 'contact']) {
-      await t.page.click(`.bar a[href="#${name}"]`); await t.page.waitForTimeout(60); await t.skip(3);
-      const s = await t.stats(); check(`desk: menu opens ${name}`, s.view === name && s.moving === 0);
+  async function headsetOnDesktop() {
+    const t = await open('?view=desk'); await t.desk(); let s = await t.stats();
+    check('3D: opens on the headset', s.view === 'home' && !s.world); check('3D: the person has loaded', s.person);
+    await t.page.click('.bar a[href="#experience"]'); await t.page.waitForTimeout(60); await t.skip(3); s = await t.stats();
+    check('3D: choosing a section plays the pick-up', s.entering && !s.world); await t.skip(8); s = await t.stats();
+    check('3D: the pick-up ends at the timeline', s.world && s.view === 'experience' && s.page === 0 && !s.entering);
+    await t.page.keyboard.press('ArrowRight'); await t.skip(4); check('3D: right arrow goes to the next stop', (await t.stats()).page === 1);
+    await t.page.keyboard.press('ArrowLeft'); await t.page.keyboard.press('ArrowLeft'); await t.skip(4); check('3D: left arrow goes round to the last stop', (await t.stats()).page > 1);
+    for (const name of ['about', 'projects', 'services', 'contact']) {
+      await t.page.click(`.bar a[href="#${name}"]`); await t.page.waitForTimeout(60); await t.skip(5);
+      s = await t.stats(); check(`3D: menu opens ${name}`, s.view === name && s.world && s.moving === 0);
     }
-    const mail = await t.page.getAttribute('#panel-links a', 'href'); check('desk: contact shows a working email link', mail?.startsWith('mailto:'));
-    await t.page.keyboard.press('Escape'); await t.page.waitForTimeout(60); await t.skip(3); check('desk: Escape returns to the desk', (await t.stats()).view === 'home');
-    await t.page.mouse.click(790, 440); await t.skip(6); let s = await t.stats(); check('desk: clicking a disk loads it', s.view === 'projects' && s.item === 0, `item ${s.item}`);
-    for (let i = 0; i < 4; i++) { await t.page.keyboard.press('ArrowRight'); await t.skip(6); } s = await t.stats(); check('desk: arrow keys go round all disks', s.item === 0);
-    for (let i = 0; i < 5; i++) await t.page.keyboard.press('ArrowRight'); await t.skip(8); s = await t.stats(); check('desk: fast key presses settle', s.item === 1 && s.moving === 0);
-    await t.page.setViewportSize({ width: 500, height: 900 }); await t.skip(1); check('desk: survives a resize', (await t.stats()).item === 1);
-    const size = await t.size(); check('desk: no errors', !t.errors.length, t.errors.join('; ')); check('desk: under 1.2 MB before compression', size > 5e5 && size < 1.2e6, `${Math.round(size / 1024)} KB`);
+    const mail = await t.page.getAttribute('#panel-links a', 'href'); check('3D: contact shows a working email link', mail?.startsWith('mailto:'));
+    await t.page.keyboard.press('Escape'); for (let i = 0; i < 5; i++) { await t.page.waitForTimeout(60); await t.skip(1); } s = await t.stats(); check('3D: Escape takes the headset off', s.view === 'home' && !s.world);
+    await t.page.mouse.click(600, 415); await t.page.waitForTimeout(60); await t.skip(1); check('3D: clicking the headset starts the pick-up', (await t.stats()).entering);
+    await t.page.click('[data-skip]'); await t.skip(4); s = await t.stats(); check('3D: Skip goes straight in', s.world && s.view === 'experience');
+    await t.page.keyboard.press('Escape'); for (let i = 0; i < 5; i++) { await t.page.waitForTimeout(60); await t.skip(1); }
+    await t.page.click('.bar a[href="#about"]'); await t.page.waitForTimeout(60); await t.skip(1); await t.page.click('.bar a[href="#projects"]'); await t.page.waitForTimeout(60); await t.skip(9); s = await t.stats(); check('3D: changing your mind on the way in works', s.view === 'projects' && s.world);
+    await t.page.click('.bar a[href="#about"]'); await t.page.goBack(); await t.page.waitForTimeout(60); await t.skip(5); check('3D: the Back button works', (await t.stats()).view === 'projects');
+    await t.page.setViewportSize({ width: 500, height: 900 }); await t.skip(1); check('3D: survives a resize', (await t.stats()).view === 'projects');
+    const size = await t.size(); check('3D: no errors', !t.errors.length, t.errors.join('; ')); check('3D: under 1.8 MB before compression', size > 5e5 && size < 1.8e6, `${Math.round(size / 1024)} KB`);
     await t.close();
   },
-  async function deskOnPhone() {
-    const t = await open('?view=desk#services', { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true }); await t.desk();
-    check('phone: a link opens its section', (await t.stats()).view === 'services');
+  async function withoutThePerson() {
+    const t = await open('?view=desk', {}, (p) => p.route('**/person.bin', (r) => r.abort())); await t.desk(); await t.page.waitForTimeout(300);
+    await t.page.click('.bar a[href="#about"]'); await t.page.waitForTimeout(60); await t.skip(6); const s = await t.stats(); check('3D: still goes in if the person fails to load', !s.person && s.world && s.view === 'about'); await t.close();
+  },
+  async function headsetOnPhone() {
+    const t = await open('?view=desk#services', { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true }); await t.desk(); let s = await t.stats();
+    check('phone: a link goes straight to its section', s.view === 'services' && s.world);
     await t.page.click('[data-step="1"]'); await t.skip(3); check('phone: next shows the second card', (await t.stats()).page === 1);
-    const off = await t.page.evaluate(() => [...document.querySelectorAll('.bar a, #panel button:not([hidden]), .tools button')].filter((e) => { const r = e.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth || r.height < 38 && !e.matches('.wordmark'); }).length);
+    const off = await t.page.evaluate(() => [...document.querySelectorAll('.bar a, #panel button:not([hidden]), .tools button')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.left < 0 || r.right > innerWidth || r.height < 38 && !e.matches('.wordmark')); }).length);
     check('phone: controls fit and are large enough to tap', off === 0, `${off} problems`); check('phone: no errors', !t.errors.length, t.errors.join('; '));
-    await t.page.click('[data-simple]'); check('phone: simple version opens from the desk', await t.page.isVisible('main h1'));
-    await t.page.click('[data-open-desk]'); await t.page.waitForSelector('html.ready'); check('phone: desk reopens', await t.page.isVisible('#stage canvas'));
+    await t.page.click('[data-simple]'); check('phone: simple version opens', await t.page.isVisible('main h1'));
+    await t.page.click('[data-open-desk]'); await t.page.waitForSelector('html.ready'); check('phone: 3D version reopens', await t.page.isVisible('#stage canvas'));
     await t.close();
   },
   async function simpleVersion() {
     const t = await open('?view=simple', { viewport: { width: 360, height: 740 } });
     await t.page.waitForLoadState('networkidle');
-    check('simple: does not download the 3D code', !(await t.page.evaluate(() => performance.getEntriesByType('resource').some((r) => /three|desk/.test(r.name)))), `${Math.round((await t.size()) / 1024)} KB`);
+    check('simple: does not download the 3D code', !(await t.page.evaluate(() => performance.getEntriesByType('resource').some((r) => /three|js\/desk|models/.test(r.name)))), `${Math.round((await t.size()) / 1024)} KB`);
     check('simple: no sideways scroll at 360px', await t.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     check('simple: every image loads', await t.page.evaluate(() => [...document.images].every((i) => i.naturalWidth)));
     check('simple: favicon exists', (await t.page.request.get(`${url}/favicon.ico`)).ok()); check('simple: no errors', !t.errors.length, t.errors.join('; '));
@@ -66,6 +78,7 @@ const tests = [
     t = await open('?view=simple', { javaScriptEnabled: false }); check('works without JavaScript', await t.page.isVisible('#contact')); await t.close();
   },
 ];
-await Promise.all(tests.map((t) => t().catch((e) => check(t.name, false, e.message.split('\n')[0]))));
+const only = process.argv[3];                    // an optional test name, to run just that one
+await Promise.all(tests.filter((t) => !only || t.name === only).map((t) => t().catch((e) => check(t.name, false, e.message.split('\n')[0]))));
 await browser.close();
 console.log(failed ? `${failed} failed` : 'all passed'); process.exit(failed ? 1 : 0);

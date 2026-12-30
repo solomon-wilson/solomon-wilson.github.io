@@ -96,22 +96,6 @@ export const gara = () => canvas(512, 1024, (g, w, h) => {
   }
 });
 
-export const cork = () => canvas(1024, 704, (g, w, h) => {
-  const r = random(5);
-  g.fillStyle = '#a8763f'; g.fillRect(0, 0, w, h);
-  const tones = ['#7d5227', '#c89455', '#8f6232', '#d8a96a', '#5f3c1b'];
-  for (let i = 0; i < 15000; i++) {
-    g.globalAlpha = 0.25 + r() * 0.4; g.fillStyle = tones[(r() * 5) | 0];
-    g.beginPath(); g.ellipse(r() * w, r() * h, 1 + r() * 4, 1 + r() * 2.4, r() * 3, 0, 7); g.fill();
-  }
-});
-
-export const paperTexture = (g, w, h, base = '#f3ead6') => {
-  const r = random(w + h);
-  g.fillStyle = base; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 2200; i++) { g.fillStyle = r() > 0.5 ? '#ffffff30' : '#7a5a3010'; g.fillRect(r() * w, r() * h, 3, 2); }
-};
-
 export const softShadow = () => canvas(128, 128, (g) => {
   const grad = g.createRadialGradient(64, 64, 8, 64, 64, 64);
   grad.addColorStop(0, '#000000c0'); grad.addColorStop(0.55, '#00000060'); grad.addColorStop(1, '#0000');

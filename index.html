@@ -33,10 +33,11 @@
     </nav>
   </header>
 
-  <!-- The 3D desk is drawn here. Everything it shows is read from <main> below, so edit the text once. -->
+  <!-- The 3D scene is drawn here. Everything it shows is read from <main> below, so edit the text once. -->
   <div id="stage" aria-hidden="true"></div>
+  <div id="flood" aria-hidden="true"></div>
   <div id="hint" aria-hidden="true"></div>
-  <div id="loading" role="status">Setting up the desk…</div>
+  <div id="loading" role="status">Setting up the room…</div>
 
   <main id="content">
     <section id="home" class="intro">
@@ -54,13 +55,13 @@
         </ul>
         <p class="actions">
           <a class="button" href="https://www.linkedin.com/in/solomon-wilson-mbcs-0a4295246" rel="noopener">Let's connect</a>
-          <button class="button quiet" type="button" data-open-desk>Open the 3D desk</button>
+          <button class="button quiet" type="button" data-open-desk>Open the 3D version</button>
         </p>
       </div>
       <img src="images/portrait.jpg" width="400" height="400" alt="Portrait of Solomon Wilson">
     </section>
 
-    <!-- Each data-screen block is one page on the desk computer. Keep each under about 60 words. -->
+    <!-- Each data-screen block is one About card in the headset world. Keep each under about 60 words. -->
     <section id="about">
       <h2>About</h2>
       <div data-screen="Who I am">
@@ -81,7 +82,7 @@
       </div>
     </section>
 
-    <!-- Each data-sheet block is one sheet on the clipboard. -->
+    <!-- Each entry is one stop on the bus route inside the headset. -->
     <section id="experience">
       <h2>Experience</h2>
       <div data-sheet="Experience">
@@ -116,29 +117,29 @@
       </div>
     </section>
 
-    <!-- Each article is one floppy disk. data-art picks the drawing in js/desk/screen.js. -->
+    <!-- Each article is one project card. data-art picks the drawing in js/desk/art.js. -->
     <section id="projects">
       <h2>Projects</h2>
       <div class="grid">
-        <article data-disk="Ops Hub" data-colour="#2f6fb3" data-art="route">
+        <article data-art="route">
           <h3>SLPTA Ops Hub</h3>
           <p>Offline-first platform for bus fleet monitoring, fieldwork and daily email digests. Database-enforced controls, 180 automated checks.</p>
           <p class="stack">TypeScript, Supabase, Vercel, Apps Script</p>
           <a href="mailto:nosliw.nomolos@gmail.com?subject=SLPTA%20Ops%20Hub%20case%20study">Ask for a demo</a>
         </article>
-        <article data-disk="Trading Agent" data-colour="#c8553d" data-art="candles">
+        <article data-art="candles">
           <h3>AI Trading Research Agent</h3>
           <p>Human-approved research agent on practice accounts that scores itself against the S&amp;P 500 and tests alternative data. Research only, not financial advice.</p>
           <p class="stack">Python, Alpaca API, GitHub Actions</p>
           <a href="mailto:nosliw.nomolos@gmail.com?subject=AI%20trading%20agent">Ask for a demo</a>
         </article>
-        <article data-disk="Churn" data-colour="#3c8a62" data-art="scatter">
+        <article data-art="scatter">
           <h3>Customer Churn Prediction</h3>
           <p>A customer behaviour model that predicts which customers are likely to leave.</p>
           <p class="stack">Python</p>
           <a href="https://github.com/spartasolopolo/customer-behavior-prediction-system/" rel="noopener">View the code</a>
         </article>
-        <article data-disk="Chatbot" data-colour="#d9a02b" data-art="chat">
+        <article data-art="chat">
           <h3>GenAI Chatbot for Everyone</h3>
           <p>A chatbot app with a simple web interface.</p>
           <p class="stack">Python, Streamlit</p>
@@ -148,7 +149,7 @@
       <p><a href="https://github.com/spartasolopolo" rel="noopener">View all projects on GitHub</a></p>
     </section>
 
-    <!-- Each article is one card on the cork board. The desk shows six. -->
+    <!-- Each article is one Services card. -->
     <section id="services">
       <h2>Services</h2>
       <div class="grid">
@@ -174,14 +175,15 @@
     </section>
   </main>
 
-  <!-- Controls for the 3D desk -->
+  <!-- Controls for the 3D version -->
   <div id="panel" role="group" aria-label="What you are looking at" hidden>
     <button type="button" data-step="-1" aria-label="Previous">←</button>
     <p id="panel-title" aria-live="polite"></p>
     <button type="button" data-step="1" aria-label="Next">→</button>
     <span id="panel-links"></span>
-    <button type="button" data-back>Back to desk</button>
+    <button type="button" data-back>Take off headset</button>
   </div>
+  <button type="button" class="skip-in" data-skip hidden>Skip</button>
   <footer class="tools">
     <button type="button" data-lights aria-pressed="false">Power cut</button>
     <button type="button" data-sound aria-pressed="false">Sound off</button>

@@ -28,19 +28,18 @@ export function groundShadow(w, d) {
   return m;
 }
 
-export function room(win) {
-  const g = new Group();
-  const wall = new Shape([[-22, -8], [22, -8], [22, 14], [-22, 14]].map((p) => new Vector2(...p)));
+// `back` is how far behind the desk the window wall stands.
+export function room(win, back) {
+  const g = new Group(), desk = new Group(); g.add(desk);
+  const wall = new Shape([[-34, -12], [34, -12], [34, 22], [-34, 22]].map((p) => new Vector2(...p)));
   wall.holes.push(new Shape([[win.l, win.b], [win.l, win.t], [win.r, win.t], [win.r, win.b]].map((p) => new Vector2(...p))));
   const wallMap = tex.texture(tex.plaster('#b59a7a'), { repeat: [0.12, 0.12] });
   g.add(mesh(new ExtrudeGeometry(wall, { depth: 0.7, bevelEnabled: false }), mat(0xffffff, 0.95, { map: wallMap }), 0, 0, -4.7, false));
 
   const deskMap = tex.texture(tex.wood('#8c5e3a', '#3d2110', 3, 3));
-  const top = mesh(box(22, 0.42, 8.6, 0.08), mat(0xffffff, 0.48, { map: deskMap }), 0, -0.21, -0.1);
-  g.add(top);
+  desk.add(mesh(box(22, 0.42, 6.4, 0.08), mat(0xffffff, 0.48, { map: deskMap }), 0, -0.21, 0.9)); desk.position.z = -back;
   const dark = mat(0x3b1f12, 0.7);
-  g.add(mesh(box(21, 1.5, 0.3), dark, 0, -1.15, 3.7));
-  for (const x of [-10, 10]) g.add(mesh(box(0.7, 8, 0.7), dark, x, -4.4, 3.5));
+  desk.add(mesh(box(21, 9, 0.3), dark, 0, -4.9, 3.4));
 
   // Window frame
   const frame = mat(0xffffff, 0.6, { map: tex.texture(tex.wood('#a9683a', '#4a2412', 8, 1)) });
@@ -52,55 +51,19 @@ export function room(win) {
   g.add(mesh(box(0.13, 0.6, 0.16, 0.05), mat(0xc58b3c, 0.3, { metalness: 0.9 }), cx, cy - 0.7, -3.95));
 
   // Gara cloth curtains
+  const drop = win.t - win.b + 3;
   const cloth = mat(0xffffff, 0.95, { map: tex.texture(tex.gara(), { repeat: [1.2, 1.6] }), side: DoubleSide });
   const rail = mesh(new CylinderGeometry(0.07, 0.07, w + 5, 12), mat(0x2a1a12, 0.4), cx, win.t + 0.75, -3.5);
   rail.rotation.z = Math.PI / 2; g.add(rail);
-  for (const [x, cw, phase] of [[win.l - 0.85, 2.5, 0], [win.r + 0.7, 2.1, 2]]) {
-    const geo = new PlaneGeometry(cw, 8.4, 64, 10), p = geo.attributes.position;
+  for (const [x, cw, phase] of [[win.l - 1.1, 3.6, 0], [win.r + 1.1, 3.6, 2]]) {
+    const geo = new PlaneGeometry(cw, drop, 64, 10), p = geo.attributes.position;
     for (let i = 0; i < p.count; i++) {
-      const u = p.getX(i) / cw, v = p.getY(i) / 8.4 + 0.5;
+      const u = p.getX(i) / cw, v = p.getY(i) / drop + 0.5;
       p.setZ(i, Math.sin(u * 27 + phase) * 0.17 * (1.15 - v * 0.4) + Math.sin(u * 11 + v * 3) * 0.06);
     }
     geo.computeVertexNormals();
-    g.add(mesh(geo, cloth, x, win.t - 3.5, -3.45));
+    g.add(mesh(geo, cloth, x, win.t + 0.7 - drop / 2, -3.45));
   }
-  return g;
-}
-
-export function computer(screen, sw, sh) {
-  const g = new Group(), shell = mat(0xd9cdb2, 0.62), dark = mat(0x1a1714, 0.5), teal = mat(0x2f6b63, 0.5);
-  g.add(mesh(box(4.5, 1.05, 3.8, 0.1), shell, 0, 0.55, -0.4), groundShadow(7, 6.2));
-  // Disk drive
-  g.add(mesh(box(1.9, 0.5, 0.06, 0.02), mat(0xbfb296, 0.6), 1.05, 0.62, 1.5));
-  g.add(mesh(box(1.5, 0.09, 0.05, 0.01), dark, 1.05, 0.68, 1.53));
-  const led = mesh(new SphereGeometry(0.045, 12, 8), new MeshBasicMaterial({ color: 0x66ff88 }), 0.35, 0.46, 1.54, false);
-  g.add(led);
-  for (let i = 0; i < 7; i++) g.add(mesh(box(0.06, 0.55, 0.05, 0.01), dark, -1.9 + i * 0.16, 0.58, 1.5));
-  g.add(mesh(box(0.34, 0.24, 0.12, 0.04), teal, -0.35, 0.5, 1.52));
-  // Monitor
-  const y = 1.12 + 1.85;
-  g.add(mesh(new CylinderGeometry(1.1, 1.3, 0.2, 40), shell, 0, 1.16, -0.4));
-  g.add(mesh(box(4.1, 3.6, 0.9, 0.16), shell, 0, y + 0.08, 0.7));
-  g.add(mesh(box(3.5, 3.1, 2.2, 0.35), shell, 0, y + 0.05, -0.7));
-  for (let i = 0; i < 9; i++) g.add(mesh(box(2.6, 0.035, 0.05, 0.01), dark, 0, y + 1.62, 0.1 - i * 0.16));
-  // Bezel: a frame that slopes in to the glass
-  const outer = new Shape([[-1.86, -1.36], [1.86, -1.36], [1.86, 1.44], [-1.86, 1.44]].map((p) => new Vector2(...p)));
-  outer.holes.push(new Shape([[-sw / 2, -sh / 2], [-sw / 2, sh / 2], [sw / 2, sh / 2], [sw / 2, -sh / 2]].map(([a, b]) => new Vector2(a * 0.985, b * 0.985 + 0.04))));
-  g.add(mesh(new ExtrudeGeometry(outer, { depth: 0.1, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 3 }), mat(0x2b2722, 0.45), 0, y + 0.12, 1.1));
-  screen.position.set(0, y + 0.16, 1.165); g.add(screen);
-  const plate = printed(tex.canvas(512, 64, (c) => { c.fillStyle = '#d9cdb2'; c.fillRect(0, 0, 512, 64); c.fillStyle = '#2f6b63'; c.font = '700 44px Barlow'; c.fillText('ITSoloWils', 6, 47); }), 0.05);
-  g.add(mesh(new PlaneGeometry(1.4, 0.175), plate, -1.2, y - 1.46, 1.16, false));
-  for (const x of [1.25, 1.6]) { const k = mesh(new CylinderGeometry(0.1, 0.1, 0.1, 20), dark, x, y - 1.46, 1.18); k.rotation.x = Math.PI / 2; g.add(k); }
-
-  // Keyboard
-  const kb = new Group(); kb.position.set(0, 0, 2.35); kb.rotation.x = 0.07;
-  kb.add(mesh(box(4.1, 0.2, 1.45, 0.07), shell, 0, 0.14, 0), groundShadow(5, 2.4));
-  const rows = [14, 14, 13, 12], keys = new InstancedMesh(box(0.23, 0.12, 0.23, 0.035), mat(0xffffff, 0.6), 60), o = new Object3D();
-  let i = 0;
-  rows.forEach((n, r) => { for (let k = 0; k < n; k++) { o.position.set(-1.8 + r * 0.06 + k * 0.268, 0.28, -0.52 + r * 0.265); o.scale.set(1, 1, 1); o.updateMatrix(); keys.setMatrixAt(i, o.matrix); keys.setColorAt(i++, new Color(k === 0 || k === n - 1 ? 0x9c927d : 0xe9dfc8)); } });
-  o.position.set(-0.1, 0.28, 0.54); o.scale.set(7, 1, 1); o.updateMatrix(); keys.setMatrixAt(i, o.matrix); keys.setColorAt(i++, new Color(0xe9dfc8));
-  keys.count = i; keys.castShadow = keys.receiveShadow = true; kb.add(keys); g.add(kb);
-  g.userData = { screenY: y + 0.16, screenZ: 1.2, slot: new Vector3(1.05, 0.68, 1.5), led };
   return g;
 }
 
@@ -190,9 +153,10 @@ export function books() {
   return g;
 }
 
-export function toyBus() {
+// `plain` leaves out the soft shadow, which only suits a desk.
+export function toyBus(plain) {
   const g = new Group(), white = mat(0xf0ece2, 0.35), blue = mat(0x1f5fa8, 0.35), glass = mat(0x18222c, 0.15), black = mat(0x141414, 0.8);
-  g.add(mesh(box(2.1, 0.44, 0.74, 0.08), blue, 0, 0.42, 0), mesh(box(2.06, 0.5, 0.7, 0.1), white, 0, 0.83, 0), groundShadow(2.8, 1.5));
+  g.add(mesh(box(2.1, 0.44, 0.74, 0.08), blue, 0, 0.42, 0), mesh(box(2.06, 0.5, 0.7, 0.1), white, 0, 0.83, 0)); if (!plain) g.add(groundShadow(2.8, 1.5));
   for (const z of [-0.352, 0.352]) for (let i = 0; i < 5; i++) g.add(mesh(box(0.31, 0.26, 0.02, 0.005), glass, -0.74 + i * 0.37, 0.86, z, false));
   g.add(mesh(box(0.02, 0.3, 0.56, 0.005), glass, 1.03, 0.84, 0, false));
   for (const x of [-0.62, 0.66]) for (const z of [-0.33, 0.33]) { const w = mesh(new CylinderGeometry(0.19, 0.19, 0.14, 24), black, x, 0.19, z); w.rotation.x = Math.PI / 2; g.add(w); }
@@ -200,109 +164,4 @@ export function toyBus() {
   return g;
 }
 
-export function disk({ label, colour, number }) {
-  const g = new Group();
-  g.add(mesh(box(1.22, 1.26, 0.09, 0.035), mat(0x24262c, 0.55)));
-  g.add(mesh(box(0.62, 0.38, 0.105, 0.01), mat(0xb9bdc2, 0.3, { metalness: 0.85 }), 0, -0.43, 0));
-  const c = tex.canvas(512, 380, (x) => {
-    tex.paperTexture(x, 512, 380, '#f6eedb');
-    x.fillStyle = colour; x.fillRect(0, 0, 512, 92);
-    x.fillStyle = '#fff'; x.font = '700 58px Barlow'; x.fillText(String(number), 28, 67);
-    x.fillStyle = '#2a211a'; x.font = `700 ${label.length > 9 ? 78 : 96}px Kalam`;
-    tex.wrap(x, label, 470).forEach((l, i) => x.fillText(l, 26, 188 + i * 92));
-  });
-  g.add(mesh(new PlaneGeometry(1.04, 0.77), printed(c, 0.22), 0, 0.2, 0.048, false));
-  return g;
-}
-
-export function diskTray(width) {
-  const g = new Group(), w = mat(0xffffff, 0.6, { map: tex.texture(tex.wood('#6d3d20', '#2a120a', 12, 1)) });
-  g.add(mesh(box(width, 0.16, 1.0), w, 0, 0.09, 0), mesh(box(width, 0.26, 0.1), w, 0, 0.22, 0.46), mesh(box(width, 0.6, 0.1), w, 0, 0.36, -0.46), groundShadow(width * 1.25, 2.1));
-  return g;
-}
-
-function sheet({ title, entries, page }) {
-  return tex.canvas(1040, 1400, (g, w, h) => {
-    tex.paperTexture(g, w, h, '#f5ecd8');
-    g.strokeStyle = '#9db4c855'; g.lineWidth = 2;
-    for (let y = 214; y < h; y += 46) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
-    g.fillStyle = '#22314f'; g.font = '700 86px Kalam'; g.fillText(title, 70, 178);
-    g.textAlign = 'right'; g.font = '400 36px Kalam'; g.fillText(page, w - 70, 172); g.textAlign = 'left';
-    // Shrink the text a little if an edited sheet runs long.
-    for (let s = 1.32; s > 0.6; s -= 0.04) {
-      const plan = []; let y = 214;
-      for (const e of entries) {
-        y += 50 * s; plan.push([e.time, `700 ${31 * s}px Barlow`, '#a8432f', y]);
-        g.font = `700 ${43 * s}px Kalam`; for (const l of tex.wrap(g, e.title, w - 140)) { y += 47 * s; plan.push([l, g.font, '#22314f', y]); }
-        g.font = `400 ${34 * s}px Kalam`; for (const l of tex.wrap(g, e.text, w - 140)) { y += 41 * s; plan.push([l, g.font, '#3c4456', y]); }
-        y += 16 * s;
-      }
-      if (y > h - 40 && s > 0.65) continue;
-      for (const [t, f, c, py] of plan) { g.font = f; g.fillStyle = c; g.fillText(t, 70, py); }
-      break;
-    }
-  });
-}
-
-export function clipboard(sheets) {
-  const g = new Group();
-  g.add(mesh(box(2.9, 3.95, 0.09, 0.05), mat(0xffffff, 0.7, { map: tex.texture(tex.wood('#7a4a26', '#3a1c0c', 6, 1)) }), 0, 0, -0.06));
-  const pages = sheets.map((s, i) => {
-    const pivot = new Group(); pivot.position.set(0, 1.72, 0.03 - i * 0.012 + 0.03);
-    const front = mesh(new PlaneGeometry(2.62, 3.53), printed(sheet({ ...s, page: `${i + 1} / ${sheets.length}` }), 0.3), 0, -1.765, 0, false);
-    pivot.add(front); g.add(pivot);
-    return pivot;
-  });
-  const steel = mat(0xc3c6c9, 0.25, { metalness: 0.95 });
-  g.add(mesh(box(1.25, 0.24, 0.16, 0.05), steel, 0, 1.86, 0.08), mesh(box(0.55, 0.3, 0.1, 0.05), steel, 0, 2.02, 0.05));
-  g.userData.pages = pages;
-  return g;
-}
-
-export function phone(lines) {
-  const g = new Group(), body = mat(0x23456b, 0.4), key = mat(0xdfe5ea, 0.5);
-  g.add(mesh(box(1.5, 3.3, 0.42, 0.2), body), mesh(box(1.32, 1.45, 0.06, 0.05), mat(0x0d1116, 0.2), 0, 0.72, 0.2));
-  const c = tex.canvas(600, 640, (x) => {
-    x.fillStyle = '#a9c26a'; x.fillRect(0, 0, 600, 640); x.fillStyle = '#1b2610';
-    x.font = '700 46px Barlow'; x.fillText('Solomon Wilson', 30, 64); x.fillRect(30, 84, 540, 4);
-    let y = 146;
-    for (const [k, v] of lines) { x.font = '700 34px Barlow'; x.fillText(k, 30, y); x.font = `${v.length > 21 ? 700 : 700} ${v.length > 21 ? 47 : 52}px Barlow`; x.fillText(v, 30, y + 50); y += 118; }
-  });
-  const map = tex.texture(c);
-  g.add(mesh(new PlaneGeometry(1.2, 1.28), new MeshBasicMaterial({ map, color: 0xd8d8d8 }), 0, 0.72, 0.236, false));
-  const labels = '123456789*0#';
-  for (let i = 0; i < 12; i++) {
-    const x = -0.42 + (i % 3) * 0.42, y = -0.5 - Math.floor(i / 3) * 0.3;
-    g.add(mesh(box(0.36, 0.21, 0.08, 0.04), key, x, y, 0.23));
-    const t = tex.canvas(96, 64, (k) => { k.fillStyle = '#dfe5ea'; k.fillRect(0, 0, 96, 64); k.fillStyle = '#23303c'; k.font = '700 50px Barlow'; k.textAlign = 'center'; k.fillText(labels[i], 48, 50); });
-    g.add(mesh(new PlaneGeometry(0.2, 0.13), printed(t, 0.1), x, y, 0.274, false));
-  }
-  g.add(mesh(box(0.3, 0.13, 0.08, 0.05), mat(0x4caf6a, 0.4), -0.42, -0.2, 0.23), mesh(box(0.3, 0.13, 0.08, 0.05), mat(0xc8503c, 0.4), 0.42, -0.2, 0.23), mesh(box(0.3, 0.18, 0.08, 0.08), key, 0, -0.2, 0.23));
-  g.add(mesh(new CylinderGeometry(0.1, 0.12, 0.6, 16), body, 0.5, 1.85, -0.02));
-  return g;
-}
-
-export function board(cards) {
-  const g = new Group(), W = 5.6, H = 3.9;
-  g.add(mesh(new PlaneGeometry(W, H), mat(0xffffff, 0.95, { map: tex.texture(tex.cork()) }), 0, 0, 0.05, false));
-  const wood = mat(0xffffff, 0.55, { map: tex.texture(tex.wood('#7c4526', '#32160a', 4, 1)) });
-  for (const [w, h, x, y] of [[W + 0.3, 0.2, 0, H / 2], [W + 0.3, 0.2, 0, -H / 2], [0.2, H, W / 2, 0], [0.2, H, -W / 2, 0]]) g.add(mesh(box(w, h, 0.18, 0.03), wood, x, y, 0.08));
-  const tints = ['#f7efd9', '#f3dfae', '#dbe8dc', '#f3d3c3', '#f7efd9', '#d5e2ee'], pins = [0xc8402f, 0x1f5fa8, 0xe0a92e];
-  const spots = cards.slice(0, 6).map(({ title, text }, i) => {
-    const c = tex.canvas(660, 640, (x, w, h) => {
-      tex.paperTexture(x, w, h, tints[i]);
-      x.fillStyle = '#26314a'; x.font = '700 66px Kalam'; let y = 118;
-      for (const l of tex.wrap(x, title, w - 84)) { x.fillText(l, 42, y); y += 68; }
-      x.fillStyle = '#3a3f4b'; x.font = '400 43px Kalam'; y += 16;
-      for (const l of tex.wrap(x, text, w - 84)) { x.fillText(l, 42, y); y += 53; }
-    });
-    const card = new Group(), px = (i % 3 - 1) * 1.77, py = (i < 3 ? 1 : -1) * 0.89;
-    card.position.set(px, py, 0.1); card.rotation.z = [0.02, -0.025, 0.03, -0.03, 0.015, -0.015][i];
-    card.add(mesh(new PlaneGeometry(1.66, 1.61), printed(c, 0.34), 0, 0, 0), mesh(new SphereGeometry(0.075, 16, 12), mat(pins[i % 3], 0.3), 0, 0.72, 0.07));
-    g.add(card);
-    return new Vector3(px, py, 0.1);
-  });
-  g.userData.spots = spots;
-  return g;
-}
 export const flat = (turn) => new Euler(-Math.PI / 2, 0, turn);
