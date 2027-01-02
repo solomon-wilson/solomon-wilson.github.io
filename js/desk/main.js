@@ -89,10 +89,12 @@ export async function createDesk(stage) {
   // ---- The world inside, and the person. Both arrive while the visitor looks at the desk. ----
   const lists = listsOf(content);
   let act = null, person = null, inside = null, boards = [];
-  const personHere = createPerson().then((p) => {
+  const personHere = createPerson().then(async (p) => {
     person = p; p.group.visible = false; scene.add(p.group);
     const pose = choreograph(p, headset, rest); act = pose; pose.pose(0); p.group.position.x = -40;
     headset.group.position.copy(rest); headset.group.rotation.set(-0.06, 0, 0); shadows = 2;
+    // Prepare the graphics card for the skin, hair and suit now, so the walk in does not stutter.
+    renderer.setRenderTarget(composer?.readBuffer ?? null); const ready = renderer.compileAsync(p.group, camera, scene); renderer.setRenderTarget(null); await ready;
   }).catch((err) => console.warn('The person could not be loaded; going straight in.', err));
   const worldHere = createInside(lists, { name: content.name, small, pmrem }).then(async (made) => {
     // Prepare the graphics card now, so that nothing stutters on arrival.
