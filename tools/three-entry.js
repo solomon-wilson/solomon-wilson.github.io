@@ -1,6 +1,6 @@
 // The parts of Three.js that the desk scene uses. See README.md to rebuild vendor/three.min.js.
 export {
-  ACESFilmicToneMapping, AdditiveBlending, DataTexture, EquirectangularReflectionMapping, FloatType, InstancedBufferAttribute, LinearFilter, NeutralToneMapping, RGBAFormat, ShaderChunk, AmbientLight, BackSide, Bone, BoxGeometry, BufferAttribute, BufferGeometry,
+  ACESFilmicToneMapping, AdditiveBlending, DataTexture, EquirectangularReflectionMapping, FloatType, InstancedBufferAttribute, LinearFilter, LinearMipmapLinearFilter, NeutralToneMapping, RGBAFormat, ShaderChunk, AmbientLight, BackSide, Bone, BoxGeometry, BufferAttribute, BufferGeometry,
   CanvasTexture, CatmullRomCurve3, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Euler,
   ExtrudeGeometry, FogExp2, Group, HalfFloatType, HemisphereLight, InstancedMesh, LatheGeometry, Matrix4, Mesh,
   MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Object3D, PCFShadowMap,

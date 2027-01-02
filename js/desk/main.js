@@ -91,7 +91,7 @@ export async function createDesk(stage) {
   let act = null, person = null, inside = null, boards = [];
   const personHere = createPerson().then((p) => {
     person = p; p.group.visible = false; scene.add(p.group);
-    const pose = choreograph(p, headset.group, rest); act = pose; pose.pose(0); p.group.position.x = -40;
+    const pose = choreograph(p, headset, rest); act = pose; pose.pose(0); p.group.position.x = -40;
     headset.group.position.copy(rest); headset.group.rotation.set(-0.06, 0, 0); shadows = 2;
   }).catch((err) => console.warn('The person could not be loaded; going straight in.', err));
   const worldHere = createInside(lists, { name: content.name, small, pmrem }).then(async (made) => {

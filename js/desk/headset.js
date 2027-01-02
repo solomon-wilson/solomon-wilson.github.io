@@ -4,7 +4,7 @@ import {
 } from '../../vendor/three.min.js';
 import { canvas, texture } from './textures.js';
 
-const A = 1.05, B = 0.5, CURVE = 0.98, STEPS = 96;
+const A = 1.05, B = 0.5, CURVE = 0.98, STEPS = 96, STRAP = -0.78;
 // The outline seen from the front, then wrapped around the face.
 function edge(t) {
   const c = Math.cos(t), s = Math.sin(t), p = 2 / 3.1;
@@ -43,7 +43,7 @@ function band() {
   const pos = [], uv = [], ix = [], n = 60;
   for (let i = 0; i <= n; i++) {
     const t = (i / n) * Math.PI, mid = Math.sin(t), w = 0.13 + 0.2 * mid ** 0.8;
-    const x = 0.86 * Math.sign(Math.cos(t)) * Math.abs(Math.cos(t)) ** 0.75, z = -0.78 - 1.72 * mid ** 0.9, y = -0.02 + 0.06 * mid;
+    const x = 0.86 * Math.sign(Math.cos(t)) * Math.abs(Math.cos(t)) ** 0.75, z = STRAP - 1.72 * mid ** 0.9, y = -0.02 + 0.06 * mid;
     pos.push(x, y - w, z, x, y + w, z); uv.push(i / 5, 0, i / 5, 1);
     if (i < n) { const a = i * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   }
@@ -70,7 +70,7 @@ export function createHeadset(roles) {
     if (s > 0) { const dial = add(new CylinderGeometry(0.075, 0.075, 0.07, 28), metal); dial.position.set(0.52, 0.52, -0.42); dial.rotation.z = -0.1; }
   }
   const t = texture(knit(), { repeat: [1, 1] });
-  add(band(), new MeshStandardMaterial({ map: t, roughness: 0.95, side: DoubleSide }));
+  const strap = add(band(), new MeshStandardMaterial({ map: t, roughness: 0.95, side: DoubleSide }));
 
   let shown = null, last = -1;
   const state = { progress: 0, ready: false, glow: 0 };
@@ -91,6 +91,8 @@ export function createHeadset(roles) {
   }
   return {
     group, state,
+    // 0 is the strap at full size, 1 is folded flat against the visor.
+    fold(k) { strap.scale.z = 1 - 0.9 * k; strap.position.z = STRAP * (1 - strap.scale.z); },
     update(now, force) {
       if (!force && now - last < 1 / 20) return; last = now; paint(now);
       if (state.glow > 0) { g.globalAlpha = state.glow; g.fillStyle = '#ffd7a3'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }

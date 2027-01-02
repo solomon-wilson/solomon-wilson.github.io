@@ -49,7 +49,8 @@ Scrolling (or dragging up and down on a phone) moves one position forward or bac
 - `js/desk/air.js` has the sky photograph, haze and sea. `land.js` has the coast road, beach, hillside, houses, palms and boats. `vehicles.js` has the minibus and traffic. `models.js` loads the packed models.
 - `props.js` has the desk objects, `outside.js` the window, `textures.js` the painted surfaces and `sound.js` the sounds.
 - `models/` has the figure, `models/world/` the vehicles, scenery, sky and ground, and `models/room/` the window view, wood and plaster.
-- `tools/person/build.py` makes the figure from MakeHuman data. The scripts in `tools/scene/` make the rest with Blender's Python module (`pip install bpy`), NumPy and OpenCV: `minibus.py`, `car.py`, `kekeh.py` and `scenery.py` each take the output file as their only argument. You only need them to change a shape or a surface.
+- `tools/person/build.py` makes the figure from two [Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) avatars: `Business_Male_02` for the suit and `Male_Adult_12` for the head and hands. It needs Blender's Python module (`pip install bpy`), NumPy and Pillow. Put both avatars' `.fbx` files and their `m007_*` and `m008_*` textures in one folder and name it in `ROCKETBOX`; the command is at the top of the file. The finger angles that hold the headset are `HOLD` and `GRAB` in `choreography.js`. They were fitted to the headset's surface, so adjust them if its shape changes.
+- The scripts in `tools/scene/` make the rest with Blender's Python module, NumPy and OpenCV: `minibus.py`, `car.py`, `kekeh.py` and `scenery.py` each take the output file as their only argument. You only need them to change a shape or a surface.
 - `vendor/three.min.js` is Three.js r188, cut down to the parts used. To rebuild it, run this in a folder where `three@0.188` and `esbuild` are installed:
   `NODE_PATH=$PWD/node_modules npx esbuild <repo>/tools/three-entry.js --bundle --minify --format=esm --legal-comments=eof --outfile=<repo>/vendor/three.min.js`
 
@@ -57,6 +58,6 @@ Scrolling (or dragging up and down on a phone) moves one position forward or bac
 
 The idea of an object you can step into was inspired by [Felix Rieseberg's site](https://felixrieseberg.com/). No code, models, textures or sounds were copied from it. The headset is an original design.
 
-The figure is a generic character, not a likeness of me. It is built from [MakeHuman](http://www.makehumancommunity.org/) base mesh, targets, skin and clothes, released under CC0 1.0 (Data Collection AB, Joel Palmius, Jonas Hauquier), as packaged in `ara3d-data` 1.4.0. Three.js is MIT licensed. Barlow Condensed uses the SIL Open Font License.
+The figure is a generic character, not a likeness of me. It is adapted from the [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) avatars, copyright (c) 2020 Microsoft, under the MIT licence in `models/rocketbox.LICENSE`. Three.js is MIT licensed. Barlow Condensed uses the SIL Open Font License.
 
 The scroll-driven journey follows ideas from [cinematic-scroll](https://github.com/Motionsites-AI/cinematic-scroll) by MotionSites (MIT). The vehicles, houses, boats, hills and surfaces are original models made for this site, with no maker's badge or design. The tree pictures were rendered from [ez-tree](https://github.com/dgreenheck/ez-tree) by Daniel Greenheck (MIT). The sky is "The Sky Is On Fire" from [Poly Haven](https://polyhaven.com/a/the_sky_is_on_fire) (CC0), with the hills added.
